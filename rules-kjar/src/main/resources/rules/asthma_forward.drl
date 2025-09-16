@@ -1,0 +1,33 @@
+package rules;
+import rs.ftn.respiratory.model.Patient;
+
+rule "Forward hasObstructiveDisease"
+when
+    $p : Patient( hasSymptom("shortness of breath"),
+                  hasSymptom("chest tightness") )
+then
+    System.out.println("Forward[D1]: " + $p.getId() + " -> possible obstructive disease");
+end
+
+rule "Forward hasAsthmaSuspicion"
+when
+    $p : Patient( hasSymptom("shortness of breath"),
+                  hasSymptom("chest tightness"),
+                  hasSymptom("wheezing"),
+                  hasSymptom("periodic symptoms"),
+                  hasSymptom("worse at night") )
+then
+    System.out.println("Forward[D2]: " + $p.getId() + " -> suspicion of asthma");
+end
+
+rule "Forward hasAsthma"
+when
+    $p : Patient( hasSymptom("shortness of breath"),
+                  hasSymptom("chest tightness"),
+                  hasSymptom("wheezing"),
+                  hasSymptom("periodic symptoms"),
+                  hasSymptom("worse at night"),
+                  hasSymptom("family allergy history") )
+then
+    System.out.println("Forward[D3]: " + $p.getId() + " -> confirmed asthma");
+end

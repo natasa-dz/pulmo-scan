@@ -1,16 +1,24 @@
 package rs.ftn.respiratory.model;
 
 import java.time.Instant;
+import java.util.Date;
+import org.kie.api.definition.type.Role;
+import org.kie.api.definition.type.Timestamp;
+
+import static org.kie.api.definition.type.Role.Type;
+
+@Role(Type.EVENT)
+@Timestamp("timestamp")
 
 public class Symptom {
     private String name;
     private String description;
     private Double value;        // e.g. temperature = 38.5
-    private Instant timestamp;   // time when recorded
+    private Date timestamp;   // time when recorded
     private String severity;     // e.g. mild, moderate, severe
 
     public Symptom() {
-        this.timestamp = Instant.now();
+        this.timestamp = Date.from(Instant.now());
     }
 
     public Symptom(String name, String description, Double value, String severity) {
@@ -18,7 +26,7 @@ public class Symptom {
         this.description = description;
         this.value = value;
         this.severity = severity;
-        this.timestamp = Instant.now();
+        this.timestamp = Date.from(Instant.now());
     }
 
     // --- getters/setters ---
@@ -31,8 +39,8 @@ public class Symptom {
     public Double getValue() { return value; }
     public void setValue(Double value) { this.value = value; }
 
-    public Instant getTimestamp() { return timestamp; }
-    public void setTimestamp(Instant timestamp) { this.timestamp = timestamp; }
+    public Date getTimestamp() { return timestamp; }
+    public void setTimestamp(Date timestamp) { this.timestamp = timestamp; }
 
     public String getSeverity() { return severity; }
     public void setSeverity(String severity) { this.severity = severity; }

@@ -1,0 +1,50 @@
+package rules;
+
+import rs.ftn.respiratory.model.Patient;
+
+query hasObstructiveDisease( Patient p )
+    $p : Patient( hasSymptom("shortness of breath"),
+                 hasSymptom("chest tightness") )
+end
+
+query hasAsthmaSuspicion( Patient p )
+    $p : Patient( hasSymptom("shortness of breath"),
+                 hasSymptom("chest tightness"),
+                 hasSymptom("wheezing"),
+                 hasSymptom("periodic symptoms"),
+                 hasSymptom("worse at night") )
+end
+
+query hasAsthma( Patient p )
+    $p : Patient( hasSymptom("shortness of breath"),
+                 hasSymptom("chest tightness"),
+                 hasSymptom("wheezing"),
+                 hasSymptom("periodic symptoms"),
+                 hasSymptom("worse at night"),
+                 hasSymptom("family allergy history") )
+end
+
+
+query hasAllergicSymptoms( Patient p )
+    $p : Patient( hasSymptom("runny nose"),
+                 hasSymptom("sneezing"),
+                 hasSymptom("itchy eyes") )
+end
+
+query allergicRhinitisSuspicion( Patient p )
+    $p : Patient( hasSymptom("runny nose"),
+                 hasSymptom("sneezing"),
+                 hasSymptom("itchy eyes"),
+                 hasSymptom("seasonal occurrence"),
+                 hasSymptom("pollen exposure") )
+end
+
+query confirmedAllergicRhinitis( Patient p )
+    $p : Patient( hasSymptom("runny nose"),
+                 hasSymptom("sneezing"),
+                 hasSymptom("itchy eyes"),
+                 hasSymptom("seasonal occurrence"),
+                 hasSymptom("pollen exposure") )
+    eval( !p.hasSymptom("fever") && !p.hasSymptom("fatigue") )
+end
+

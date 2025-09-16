@@ -1,0 +1,5 @@
+<kmodule xmlns="http://www.drools.org/xsd/kmodule">
+        <kbase name="respiratoryKB" packages="rules" eventProcessingMode="stream">
+                <ksession name="respiratoryKS"/>
+        </kbase>
+</kmodule>
