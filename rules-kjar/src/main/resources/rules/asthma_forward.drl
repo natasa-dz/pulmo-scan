@@ -1,6 +1,8 @@
 package rules;
 import rs.ftn.respiratory.model.Patient;
 
+// ======== POSTOJEĆI KOD ========
+
 rule "Forward hasObstructiveDisease"
 when
     $p : Patient( hasSymptom("shortness of breath"),
@@ -31,3 +33,37 @@ when
 then
     System.out.println("Forward[D3]: " + $p.getId() + " -> confirmed asthma");
 end
+// ======== KRAJ ========
+
+
+// ======== MOJ KOD ========
+// Dubina 1: Osnovni suvi kašalj
+rule "Forward ChronicCoughStage1"
+when
+    $p : Patient( hasSymptom("dry cough"),
+                  hasSymptom("mild wheezing") )
+then
+    System.out.println("Forward[C1]: " + $p.getId() + " -> chronic cough suspicion");
+end
+
+// Dubina 2: Dodata dugotrajnost
+rule "Forward ChronicCoughStage2"
+when
+    $p : Patient( hasSymptom("dry cough"),
+                  hasSymptom("mild wheezing"),
+                  hasSymptom("cough >8 weeks") )
+then
+    System.out.println("Forward[C2]: " + $p.getId() + " -> prolonged chronic cough");
+end
+
+// Dubina 3: Potvrda hronične astme
+rule "Forward ChronicCoughStage3"
+when
+    $p : Patient( hasSymptom("dry cough"),
+                  hasSymptom("mild wheezing"),
+                  hasSymptom("cough >8 weeks"),
+                  hasSymptom("family allergy history") )
+then
+    System.out.println("Forward[C3]: " + $p.getId() + " -> chronic asthma confirmed");
+end
+// ======== KRAJ ========

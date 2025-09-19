@@ -51,6 +51,33 @@ public class Patient {
         return labResults.get(test);
     }
 
+    private Map<String, Integer> symptomDurations = new HashMap<>();
+    private Map<String, Double> symptomValues = new HashMap<>();
+    private double crpValue;
+
+    public void setSymptomDuration(String symptom, int duration) {
+        this.symptomDurations.put(symptom, duration);
+    }
+    public int symptomDuration(String symptom) {
+        return this.symptomDurations.getOrDefault(symptom, 0);
+    }
+
+    public void setSymptomValue(String symptom, double value) {
+        this.symptomValues.put(symptom, value);
+    }
+    public double symptomValue(String symptom) {
+        return this.symptomValues.getOrDefault(symptom, 0.0);
+    }
+
+    // ... ostali getteri/setteri ...
+
+    public double getCrpValue() {
+        return crpValue;
+    }
+
+    public void setCrpValue(double crpValue) {
+        this.crpValue = crpValue;
+    }
     @Override
     public String toString() {
         return "Patient{" +
