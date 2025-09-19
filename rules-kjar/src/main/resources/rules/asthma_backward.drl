@@ -2,6 +2,8 @@ package rules;
 
 import rs.ftn.respiratory.model.Patient;
 
+// ======== POSTOJEĆI KOD ========
+
 query hasObstructiveDisease( Patient p )
     $p : Patient( hasSymptom("shortness of breath"),
                  hasSymptom("chest tightness") )
@@ -23,7 +25,6 @@ query hasAsthma( Patient p )
                  hasSymptom("worse at night"),
                  hasSymptom("family allergy history") )
 end
-
 
 query hasAllergicSymptoms( Patient p )
     $p : Patient( hasSymptom("runny nose"),
@@ -47,4 +48,33 @@ query confirmedAllergicRhinitis( Patient p )
                  hasSymptom("pollen exposure") )
     eval( !p.hasSymptom("fever") && !p.hasSymptom("fatigue") )
 end
+// ======== KRAJ ========
 
+
+// ======== MOJ KOD ========
+
+// Dubina 1: kombinacija osnovnih alergijskih simptoma
+query severeAllergyStage1( Patient p )
+    $p : Patient( hasSymptom("runny nose"),
+                  hasSymptom("itchy eyes"),
+                  hasSymptom("watery eyes") )
+end
+
+// Dubina 2: prošireno sezonskim faktorima
+query severeAllergyStage2( Patient p )
+    $p : Patient( hasSymptom("runny nose"),
+                  hasSymptom("itchy eyes"),
+                  hasSymptom("watery eyes"),
+                  hasSymptom("seasonal occurrence"),
+                  hasSymptom("pollen exposure") )
+end
+
+// Dubina 3: potvrda hronične alergije bez infekcije
+query severeAllergyStage3( Patient p )
+    $p : Patient( hasSymptom("runny nose"),
+                  hasSymptom("itchy eyes"),
+                  hasSymptom("watery eyes"),
+                  hasSymptom("seasonal occurrence"),
+                  hasSymptom("pollen exposure") )
+    eval( !p.hasSymptom("fever") && !p.hasSymptom("fatigue") )
+end

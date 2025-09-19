@@ -29,12 +29,12 @@ public class App {
         KieSession kSession = kContainer.newKieSession("respiratoryKS");
 
         if (kSession == null) {
-            System.err.println("❌ Nije pronađena sesija 'respiratoryKS'. Proveri kmodule.xml.");
+            System.err.println("Nije pronađena sesija 'respiratoryKS'. Proveri kmodule.xml.");
             return;
         }
-        // ---------------------------
+
+        // ======== POSTOJEĆI KOD ========
         // Forward chaining
-        // ---------------------------
         Patient pForward = new Patient("F1", "Alice Forward", 22);
         pForward.addSymptom("shortness of breath");
         pForward.addSymptom("chest tightness");
@@ -44,16 +44,13 @@ public class App {
         pForward.addSymptom("family allergy history");
         kSession.insert(pForward);
 
-        // ---------------------------
         // Backward chaining
-        // ---------------------------
         Patient pBackward1 = new Patient("B1", "Bob Backward", 30);
         pBackward1.addSymptom("runny nose");
         pBackward1.addSymptom("sneezing");
         pBackward1.addSymptom("itchy eyes");
         pBackward1.addSymptom("seasonal occurrence");
         pBackward1.addSymptom("pollen exposure");
-        // nema fever, nema fatigue
         kSession.insert(pBackward1);
 
         Patient pBackward2 = new Patient("B2", "Clara Backward", 25);
@@ -65,13 +62,11 @@ public class App {
         pBackward2.addSymptom("family allergy history");
         kSession.insert(pBackward2);
 
-        // ---------------------------
         // CEP events
-        // ---------------------------
         Symptom s1 = new Symptom("dry cough", "Persistent cough", 0.0, "moderate");
-        s1.setTimestamp(Date.from(Instant.now().minusSeconds(60 * 60 * 24 * 30))); // pre mesec dana
+        s1.setTimestamp(Date.from(Instant.now().minusSeconds(60 * 60 * 24 * 30)));
         Symptom s2 = new Symptom("dry cough", "Persistent cough", 0.0, "moderate");
-        s2.setTimestamp(Date.from(Instant.now().minusSeconds(60 * 60 * 24 * 10))); // pre 10 dana
+        s2.setTimestamp(Date.from(Instant.now().minusSeconds(60 * 60 * 24 * 10)));
         Symptom s3 = new Symptom("pollen exposure", "High pollen count", null, "high");
         s3.setTimestamp(Date.from(Instant.now()));
 
@@ -80,23 +75,53 @@ public class App {
         kSession.insert(s3);
         kSession.insert(new Symptom("asthma-like symptoms", "Breathing problems", null, "moderate"));
         kSession.insert(new Symptom("symptoms worsen", "Noticed worse symptoms", null, "mild"));
+        // ======== KRAJ POSTOJEĆEG ========
 
-        // ---------------------------
-        // Fire forward rules
-        // ---------------------------
+
+        // ======== MOJ KOD =======
+        // Forward - Chronic cough chain
+        Patient pForward2 = new Patient("F2", "Mark Chronic", 40);
+        pForward2.addSymptom("dry cough");
+        pForward2.addSymptom("mild wheezing");
+        pForward2.addSymptom("cough >8 weeks");
+        pForward2.addSymptom("family allergy history");
+        kSession.insert(pForward2);
+
+        // Backward - Severe allergy chain
+        Patient pBackward3 = new Patient("B3", "Nina Allergy", 28);
+        pBackward3.addSymptom("runny nose");
+        pBackward3.addSymptom("itchy eyes");
+        pBackward3.addSymptom("watery eyes");
+        pBackward3.addSymptom("seasonal occurrence");
+        pBackward3.addSymptom("pollen exposure");
+        kSession.insert(pBackward3);
+
+        // CEP - Chronic cough events
+        Symptom ce1 = new Symptom("dry cough", "Repeated cough", 0.0, "moderate");
+        ce1.setTimestamp(Date.from(Instant.now().minusSeconds(60 * 60)));
+        Symptom ce2 = new Symptom("dry cough", "Repeated cough", 0.0, "moderate");
+        ce2.setTimestamp(Date.from(Instant.now().minusSeconds(60 * 30)));
+        Symptom ce3 = new Symptom("dry cough", "Repeated cough", 0.0, "moderate");
+        ce3.setTimestamp(Date.from(Instant.now().minusSeconds(60 * 10)));
+        Symptom ce4 = new Symptom("wheezing", "Breathing problem", 0.0, "moderate");
+        ce4.setTimestamp(Date.from(Instant.now()));
+        Symptom ce5 = new Symptom("family allergy history", "Genetic risk", null, "high");
+        ce5.setTimestamp(Date.from(Instant.now()));
+
+        kSession.insert(ce1);
+        kSession.insert(ce2);
+        kSession.insert(ce3);
+        kSession.insert(ce4);
+        kSession.insert(ce5);
+        // ======== KRAJ  ========
+
         int fired = kSession.fireAllRules();
         System.out.println(">>> Forward fired rules: " + fired);
 
-        // ---------------------------
-        // Run backward queries
-        // ---------------------------
+        // Backward queries
         checkQuery(kSession, "confirmedAllergicRhinitis", pBackward1);
         checkQuery(kSession, "hasAsthma", pBackward2);
-
-        // ---------------------------
-        // CEP rules will be fired automatically in fireAllRules() above,
-        // since inserted Symptom events are marked as @role(event).
-        // ---------------------------
+        checkQuery(kSession, "severeAllergyStage3", pBackward3);
 
         kSession.dispose();
     }
