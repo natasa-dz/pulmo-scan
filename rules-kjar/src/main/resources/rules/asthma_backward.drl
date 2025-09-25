@@ -1,50 +1,59 @@
-package rules;
+package rules.backward;
 
 import rs.ftn.respiratory.model.Patient;
+import rs.ftn.respiratory.model.Finding;
 
-query hasObstructiveDisease( Patient p )
+// 1) Obstructive disease
+rule "Obstructive disease"
+when
     $p : Patient( hasSymptom("shortness of breath"),
-                 hasSymptom("chest tightness") )
+                  hasSymptom("chest tightness") )
+then
+    insert(new Finding("ObstructiveDisease", $p));
+    System.out.println("Backward[D1]: " + $p.getName() + " -> obstructive disease");
 end
 
-query hasAsthmaSuspicion( Patient p )
-    $p : Patient( hasSymptom("shortness of breath"),
-                 hasSymptom("chest tightness"),
-                 hasSymptom("wheezing"),
-                 hasSymptom("periodic symptoms"),
-                 hasSymptom("worse at night") )
+// 2) Asthma suspicion depends on obstructive disease
+rule "Asthma suspicion"
+when
+    Finding(type == "ObstructiveDisease", $p : patient)
+    $p : Patient( hasSymptom("wheezing"),
+                  hasSymptom("periodic symptoms"),
+                  hasSymptom("worse at night") )
+then
+    insert(new Finding("AsthmaSuspicion", $p));
+    System.out.println("Backward[D2]: " + $p.getName() + " -> asthma suspicion");
 end
 
-query hasAsthma( Patient p )
-    $p : Patient( hasSymptom("shortness of breath"),
-                 hasSymptom("chest tightness"),
-                 hasSymptom("wheezing"),
-                 hasSymptom("periodic symptoms"),
-                 hasSymptom("worse at night"),
-                 hasSymptom("family allergy history") )
+// 3) Asthma confirmed depends on suspicion
+rule "Asthma confirmed"
+when
+    Finding(type == "AsthmaSuspicion", $p : patient)
+    $p : Patient( hasSymptom("family allergy history") )
+then
+    insert(new Finding("Asthma", $p));
+    System.out.println("Backward[D3]: " + $p.getName() + " -> confirmed asthma");
 end
 
-
-query hasAllergicSymptoms( Patient p )
+// 4) Allergic rhinitis suspicion
+rule "Allergic rhinitis suspicion"
+when
     $p : Patient( hasSymptom("runny nose"),
-                 hasSymptom("sneezing"),
-                 hasSymptom("itchy eyes") )
+                  hasSymptom("sneezing"),
+                  hasSymptom("itchy eyes"),
+                  hasSymptom("seasonal occurrence"),
+                  hasSymptom("pollen exposure") )
+then
+    insert(new Finding("AllergicRhinitisSuspicion", $p));
+    System.out.println("Backward[D4]: " + $p.getName() + " -> allergic rhinitis suspicion");
 end
 
-query allergicRhinitisSuspicion( Patient p )
-    $p : Patient( hasSymptom("runny nose"),
-                 hasSymptom("sneezing"),
-                 hasSymptom("itchy eyes"),
-                 hasSymptom("seasonal occurrence"),
-                 hasSymptom("pollen exposure") )
+// 5) Allergic rhinitis confirmed
+rule "Confirmed allergic rhinitis"
+when
+    Finding(type == "AllergicRhinitisSuspicion", $p : patient)
+    eval( !$p.hasSymptom("fever") && !$p.hasSymptom("fatigue") )
+then
+    insert(new Finding("ConfirmedAllergicRhinitis", $p));
+    System.out.println("Backward[D5]: " + $p.getName() + " -> confirmed allergic rhinitis");
 end
-
-query confirmedAllergicRhinitis( Patient p )
-    $p : Patient( hasSymptom("runny nose"),
-                 hasSymptom("sneezing"),
-                 hasSymptom("itchy eyes"),
-                 hasSymptom("seasonal occurrence"),
-                 hasSymptom("pollen exposure") )
-    eval( !p.hasSymptom("fever") && !p.hasSymptom("fatigue") )
-end
-

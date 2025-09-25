@@ -1,12 +1,15 @@
 package rules;
 import rs.ftn.respiratory.model.Patient;
 
+import rs.ftn.respiratory.model.Finding;
+
 rule "Forward hasObstructiveDisease"
 when
     $p : Patient( hasSymptom("shortness of breath"),
                   hasSymptom("chest tightness") )
 then
-    System.out.println("Forward[D1]: " + $p.getId() + " -> possible obstructive disease");
+    insertLogical(new Finding("ObstructiveDisease", $p));
+    System.out.println("Forward[D1]: " + $p.getName() + " -> possible obstructive disease");
 end
 
 rule "Forward hasAsthmaSuspicion"
@@ -17,7 +20,8 @@ when
                   hasSymptom("periodic symptoms"),
                   hasSymptom("worse at night") )
 then
-    System.out.println("Forward[D2]: " + $p.getId() + " -> suspicion of asthma");
+    insertLogical(new Finding("AsthmaSuspicion", $p));
+    System.out.println("Forward[D2]: " + $p.getName() + " -> suspicion of asthma");
 end
 
 rule "Forward hasAsthma"
@@ -29,5 +33,6 @@ when
                   hasSymptom("worse at night"),
                   hasSymptom("family allergy history") )
 then
-    System.out.println("Forward[D3]: " + $p.getId() + " -> confirmed asthma");
+    insertLogical(new Finding("Asthma", $p));
+    System.out.println("Forward[D3]: " + $p.getName() + " -> confirmed asthma");
 end

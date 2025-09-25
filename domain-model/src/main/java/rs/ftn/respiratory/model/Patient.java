@@ -40,10 +40,14 @@ public class Patient {
     public Map<String, Double> getLabResults() { return labResults; }
     public void setLabResults(Map<String, Double> labResults) { this.labResults = labResults; }
 
-    // --- helper methods ---
-    public void addSymptom(String s) { symptoms.add(s); }
-    public boolean hasSymptom(String s) { return symptoms.contains(s); }
-
+    public void addSymptom(String s) {
+        if (s != null) {
+            symptoms.add(s.trim().toLowerCase());
+        }
+    }
+    public boolean hasSymptom(String s) {
+        return symptoms.contains(s.trim().toLowerCase());
+    }
     public void addLabResult(String test, Double value) {
         labResults.put(test, value);
     }

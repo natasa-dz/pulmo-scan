@@ -1,11 +1,14 @@
 package rules;
+
 import rs.ftn.respiratory.model.Symptom;
+import rs.ftn.respiratory.model.Finding;
 
 declare Symptom
     @role( event )
     @timestamp( timestamp )
 end
 
+// --- GROUP A: Short-term wheezing patterns ---
 rule "Wheezing episodes detected"
 when
     $count : Number( intValue >= 3 ) from accumulate(
@@ -13,7 +16,8 @@ when
         count(1)
     )
 then
-    System.out.println("CEP[D1]: Patient had 3+ wheezing events in 2h.");
+    insert(new Finding("WheezingEpisodes", null));
+    System.out.println("CEP[A1]: Patient had 3+ wheezing events in 2h.");
 end
 
 rule "Asthma night pattern"
@@ -22,7 +26,8 @@ when
     Symptom( name == "shortness of breath" ) over window:time(1h)
     Symptom( name == "worse at night" ) over window:time(1h)
 then
-    System.out.println("CEP[D2]: Asthma night pattern detected.");
+    insert(new Finding("AsthmaNightPattern", null));
+    System.out.println("CEP[A2]: Asthma night pattern detected.");
 end
 
 rule "Asthma confirmed with family history"
@@ -32,10 +37,11 @@ when
     Symptom( name == "chest tightness" ) over window:time(1h)
     Symptom( name == "family allergy history" ) over window:time(24h)
 then
-    System.out.println("CEP[D3]: Asthma confirmed with family history (event-based).");
+    insert(new Finding("AsthmaConfirmed", null));
+    System.out.println("CEP[A3]: Asthma confirmed with family history (event-based).");
 end
 
-
+// --- GROUP B: Long-term chronic conditions ---
 rule "Chronic dry cough events"
 when
     $count : Number( intValue >= 2 ) from accumulate(
@@ -43,7 +49,8 @@ when
         count(1)
     )
 then
-    System.out.println("CEP[D1]: Patient reported chronic dry cough multiple times in last 3 months.");
+    insert(new Finding("ChronicDryCough", null));
+    System.out.println("CEP[B1]: Chronic dry cough reported multiple times in last 3 months.");
 end
 
 rule "Suspicion of chronic disease"
@@ -54,7 +61,8 @@ when
     )
     not Symptom( name == "fever" ) over window:time(90d)
 then
-    System.out.println("CEP[D2]: Suspicion of chronic disease (dry cough >2 months, no fever).");
+    insert(new Finding("ChronicDiseaseSuspicion", null));
+    System.out.println("CEP[B2]: Suspicion of chronic disease (dry cough >2 months, no fever).");
 end
 
 rule "Seasonal asthma due to pollen exposure"
@@ -63,5 +71,6 @@ when
     Symptom( name == "pollen exposure" ) over window:time(30d)
     Symptom( name == "symptoms worsen" ) over window:time(30d)
 then
-    System.out.println("CEP[D3]: Seasonal asthma detected (linked to pollen exposure). Recommend control medication.");
+    insert(new Finding("SeasonalAsthmaSuspicion", null));
+    System.out.println("CEP[B3]: Seasonal asthma detected (linked to pollen exposure). Recommend control medication.");
 end
