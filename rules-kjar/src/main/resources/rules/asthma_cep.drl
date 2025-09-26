@@ -1,53 +1,71 @@
 package rules;
+
 import rs.ftn.respiratory.model.Symptom;
+import rs.ftn.respiratory.model.Finding;
+import rs.ftn.respiratory.model.Patient;
 
 declare Symptom
-    @role( event )
-    @timestamp( timestamp )
+    @role(event)
+    @timestamp(timestamp)
 end
 
-// ======== POSTOJEĆI KOD ========
+// ========================================================
+//  GROUP A: Akutni obrasci – kratkoročni napadi i pogoršanja
+// ========================================================
 
-rule "Wheezing episodes detected"
+// Dubina 1 – ≥3 wheezing epizode u 2h → osnov sumnje na opstruktivnu bolest
+rule "CEP[A1] Wheezing episodes detected"
 when
     $count : Number( intValue >= 3 ) from accumulate(
         Symptom( name == "wheezing" ) over window:time(2h),
         count(1)
     )
 then
-    System.out.println("CEP[D1]: Patient had 3+ wheezing events in 2h.");
+    insert(new Finding("WheezingEpisodes", null));
+    System.out.println("CEP[A1]: 3+ wheezing events in 2h (obstructive suspicion).");
 end
 
-rule "Asthma night pattern"
+// Dubina 2 – noćni obrazac astme
+rule "CEP[A2] Asthma night pattern"
 when
     Symptom( name == "wheezing" ) over window:time(1h)
     Symptom( name == "shortness of breath" ) over window:time(1h)
     Symptom( name == "worse at night" ) over window:time(1h)
 then
-    System.out.println("CEP[D2]: Asthma night pattern detected.");
+    insert(new Finding("AsthmaNightPattern", null));
+    System.out.println("CEP[A2]: Asthma night pattern detected.");
 end
 
-rule "Asthma confirmed with family history"
+// Dubina 3 – potvrda astme sa porodičnom istorijom (final)
+rule "CEP[A3] Asthma confirmed with family history"
 when
     Symptom( name == "wheezing" ) over window:time(1h)
     Symptom( name == "shortness of breath" ) over window:time(1h)
     Symptom( name == "chest tightness" ) over window:time(1h)
     Symptom( name == "family allergy history" ) over window:time(24h)
 then
-    System.out.println("CEP[D3]: Asthma confirmed with family history (event-based).");
+    insert(new Finding("AsthmaConfirmedEvent", null, true));
+    System.out.println("CEP[A3]: Asthma confirmed (family history).");
 end
 
-rule "Chronic dry cough events"
+// ========================================================
+//  GROUP B: Dugoročni obrasci – hronične i sezonske bolesti
+// ========================================================
+
+// Dubina 1 – hronični suvi kašalj ≥2 puta u 90 dana
+rule "CEP[B1] Chronic dry cough events"
 when
     $count : Number( intValue >= 2 ) from accumulate(
         Symptom( name == "dry cough" ) over window:time(90d),
         count(1)
     )
 then
-    System.out.println("CEP[D1]: Patient reported chronic dry cough multiple times in last 3 months.");
+    insert(new Finding("ChronicDryCough", null));
+    System.out.println("CEP[B1]: Chronic dry cough ≥2 in 3 months.");
 end
 
-rule "Suspicion of chronic disease"
+// Dubina 2 – sumnja na hroničnu bolest (suvi kašalj bez povišene temperature)
+rule "CEP[B2] Chronic disease suspicion"
 when
     $count : Number( intValue >= 2 ) from accumulate(
         Symptom( name == "dry cough" ) over window:time(90d),
@@ -55,53 +73,91 @@ when
     )
     not Symptom( name == "fever" ) over window:time(90d)
 then
-    System.out.println("CEP[D2]: Suspicion of chronic disease (dry cough >2 months, no fever).");
+    insert(new Finding("ChronicDiseaseSuspicion", null));
+    System.out.println("CEP[B2]: Chronic disease suspicion (no fever).");
 end
 
-rule "Seasonal asthma due to pollen exposure"
+// Dubina 3 – sezonska astma povezana sa polenom (final)
+rule "CEP[B3] Seasonal asthma due to pollen"
 when
     Symptom( name == "asthma-like symptoms" ) over window:time(30d)
     Symptom( name == "pollen exposure" ) over window:time(30d)
     Symptom( name == "symptoms worsen" ) over window:time(30d)
 then
-    System.out.println("CEP[D3]: Seasonal asthma detected (linked to pollen exposure). Recommend control medication.");
-end
-// ======== KRAJ ========
-
-
-// ======== MOJ KOD ========
-// Dubina 1: Detekcija čestih napada kašlja u 24h
-rule "CEP ChronicCoughStage1"
-when
-    $count : Number( intValue >= 3 ) from accumulate(
-        Symptom( name == "dry cough" ) over window:time(24h),
-        count(1)
-    )
-then
-    System.out.println("CEP[C1]: Frequent dry cough events in 24h.");
+    insert(new Finding("SeasonalAsthmaSuspicion", null, true));
+    System.out.println("CEP[B3]: Seasonal asthma (pollen exposure).");
 end
 
-// Dubina 2: Dodata pojava wheezinga u istom periodu
-rule "CEP ChronicCoughStage2"
+// ========================================================
+//  GROUP C: Dubinsko ulančavanje – hronični kašalj → astma
+// ========================================================
+
+// Dubina 1 – česti napadi kašlja u 24h
+rule "CEP[C1] ChronicCoughStage1"
 when
     $c : Number( intValue >= 3 ) from accumulate(
         Symptom( name == "dry cough" ) over window:time(24h),
         count(1)
     )
-    Symptom( name == "wheezing" ) over window:time(24h)
 then
-    System.out.println("CEP[C2]: Dry cough + wheezing detected in 24h.");
+    insert(new Finding("ChronicCoughStage1", null));
+    System.out.println("CEP[C1]: Frequent dry cough (24h).");
 end
 
-// Dubina 3: Potvrda hronične astme sa porodičnom istorijom
-rule "CEP ChronicCoughStage3"
+// Dubina 2 – pojava wheezinga u istom periodu
+rule "CEP[C2] ChronicCoughStage2"
 when
-    $c : Number( intValue >= 3 ) from accumulate(
-        Symptom( name == "dry cough" ) over window:time(24h),
-        count(1)
-    )
+    $f1 : Finding( type == "ChronicCoughStage1" )
     Symptom( name == "wheezing" ) over window:time(24h)
+then
+    insert(new Finding("ChronicCoughStage2", null));
+    System.out.println("CEP[C2]: Dry cough + wheezing (24h).");
+end
+
+// Dubina 3 – potvrda hronične astme sa porodičnom istorijom (final)
+rule "CEP[C3] ChronicAsthmaPattern"
+when
+    $f2 : Finding( type == "ChronicCoughStage2" )
     Symptom( name == "family allergy history" ) over window:time(7d)
 then
-    System.out.println("CEP[C3]: Chronic asthma pattern confirmed (events + family history).");
+    insert(new Finding("ChronicAsthmaPattern", null, true));
+    System.out.println("CEP[C3]: Chronic asthma pattern confirmed.");
 end
+
+// ========================================================
+//  GROUP D: Ulančavanje alergije i astme – složene kombinacije
+// ========================================================
+
+// Dubina 1 – osnovni alergijski simptomi
+rule "CEP[D1] BasicAllergyCluster"
+when
+    Symptom( name == "runny nose" ) over window:time(7d)
+    Symptom( name == "sneezing" ) over window:time(7d)
+    Symptom( name == "itchy eyes" ) over window:time(7d)
+then
+    insert(new Finding("BasicAllergyCluster", null));
+    System.out.println("CEP[D1]: Basic allergy cluster detected.");
+end
+
+// Dubina 2 – sezonska pojava + izlaganje polenu
+rule "CEP[D2] SeasonalAllergyPattern"
+when
+    $f3 : Finding( type == "BasicAllergyCluster" )
+    Symptom( name == "seasonal occurrence" ) over window:time(30d)
+    Symptom( name == "pollen exposure" ) over window:time(30d)
+then
+    insert(new Finding("SeasonalAllergyPattern", null));
+    System.out.println("CEP[D2]: Seasonal allergy pattern confirmed.");
+end
+
+// Dubina 3 – ulančavanje sa astmom (final)
+rule "CEP[D3] CombinedAllergicAsthmaEvent"
+when
+    $f4 : Finding( type == "SeasonalAllergyPattern" )
+    Symptom( name == "wheezing" ) over window:time(24h)
+    Symptom( name == "worse at night" ) over window:time(24h)
+then
+    insert(new Finding("CombinedAllergicAsthmaEvent", null, true));
+    System.out.println("CEP[D3]: Combined allergy-asthma event detected.");
+end
+

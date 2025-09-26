@@ -1,69 +1,139 @@
 package rules;
+
 import rs.ftn.respiratory.model.Patient;
+import rs.ftn.respiratory.model.Finding;
 
-// ======== POSTOJEĆI KOD ========
+// ========================================================
+//  GROUP A: Obstructive → Asthma
+// ========================================================
 
-rule "Forward hasObstructiveDisease"
+// Dubina 1 – osnovna opstruktivna bolest
+rule "Forward[A1] ObstructiveDisease"
 when
-    $p : Patient( hasSymptom("shortness of breath"),
-                  hasSymptom("chest tightness") )
+    $p : Patient(
+        hasSymptom("shortness of breath"),
+        hasSymptom("chest tightness")
+    )
 then
-    System.out.println("Forward[D1]: " + $p.getId() + " -> possible obstructive disease");
+    insert(new Finding("ObstructiveDisease", $p));
+    System.out.println("Forward[A1]: " + $p.getName() + " -> obstructive disease suspected");
 end
 
-rule "Forward hasAsthmaSuspicion"
+// Dubina 2 – sumnja na astmu
+rule "Forward[A2] AsthmaSuspicion"
 when
-    $p : Patient( hasSymptom("shortness of breath"),
-                  hasSymptom("chest tightness"),
-                  hasSymptom("wheezing"),
-                  hasSymptom("periodic symptoms"),
-                  hasSymptom("worse at night") )
+    $p : Patient(
+        hasSymptom("shortness of breath"),
+        hasSymptom("chest tightness"),
+        hasSymptom("wheezing"),
+        hasSymptom("periodic symptoms"),
+        hasSymptom("worse at night")
+    )
+    Finding(type == "ObstructiveDisease", patient == $p)
 then
-    System.out.println("Forward[D2]: " + $p.getId() + " -> suspicion of asthma");
+    insert(new Finding("AsthmaSuspicion", $p));
+    System.out.println("Forward[A2]: " + $p.getName() + " -> asthma suspicion");
 end
 
-rule "Forward hasAsthma"
+// Dubina 3 – potvrđena astma (konačna)
+rule "Forward[A3] AsthmaConfirmed"
 when
-    $p : Patient( hasSymptom("shortness of breath"),
-                  hasSymptom("chest tightness"),
-                  hasSymptom("wheezing"),
-                  hasSymptom("periodic symptoms"),
-                  hasSymptom("worse at night"),
-                  hasSymptom("family allergy history") )
+    $p : Patient(
+        hasSymptom("shortness of breath"),
+        hasSymptom("chest tightness"),
+        hasSymptom("wheezing"),
+        hasSymptom("periodic symptoms"),
+        hasSymptom("worse at night"),
+        hasSymptom("family allergy history")
+    )
+    Finding(type == "AsthmaSuspicion", patient == $p)
 then
-    System.out.println("Forward[D3]: " + $p.getId() + " -> confirmed asthma");
-end
-// ======== KRAJ ========
-
-
-// ======== MOJ KOD ========
-// Dubina 1: Osnovni suvi kašalj
-rule "Forward ChronicCoughStage1"
-when
-    $p : Patient( hasSymptom("dry cough"),
-                  hasSymptom("mild wheezing") )
-then
-    System.out.println("Forward[C1]: " + $p.getId() + " -> chronic cough suspicion");
+    insert(new Finding("Asthma", $p, true));
+    System.out.println("Forward[A3]: " + $p.getName() + " -> confirmed asthma");
 end
 
-// Dubina 2: Dodata dugotrajnost
-rule "Forward ChronicCoughStage2"
+// ========================================================
+//  GROUP B: Allergic Rhinitis → Combined Syndrome
+// ========================================================
+
+// Dubina 1 – alergijski rinitis
+rule "Forward[B1] AllergicRhinitisSuspicion"
 when
-    $p : Patient( hasSymptom("dry cough"),
-                  hasSymptom("mild wheezing"),
-                  hasSymptom("cough >8 weeks") )
+    $p : Patient(
+        hasSymptom("runny nose"),
+        hasSymptom("sneezing"),
+        hasSymptom("itchy eyes"),
+        hasSymptom("seasonal occurrence"),
+        hasSymptom("pollen exposure")
+    )
 then
-    System.out.println("Forward[C2]: " + $p.getId() + " -> prolonged chronic cough");
+    insert(new Finding("AllergicRhinitisSuspicion", $p));
+    System.out.println("Forward[B1]: " + $p.getName() + " -> allergic rhinitis suspicion");
 end
 
-// Dubina 3: Potvrda hronične astme
-rule "Forward ChronicCoughStage3"
+// Dubina 2 – potvrda alergijskog rinitisa
+rule "Forward[B2] ConfirmedAllergicRhinitis"
 when
-    $p : Patient( hasSymptom("dry cough"),
-                  hasSymptom("mild wheezing"),
-                  hasSymptom("cough >8 weeks"),
-                  hasSymptom("family allergy history") )
+    $p : Patient()
+    Finding(type == "AllergicRhinitisSuspicion", patient == $p)
+    eval( !$p.hasSymptom("fever") && !$p.hasSymptom("fatigue") )
 then
-    System.out.println("Forward[C3]: " + $p.getId() + " -> chronic asthma confirmed");
+    insert(new Finding("ConfirmedAllergicRhinitis", $p, true));
+    System.out.println("Forward[B2]: " + $p.getName() + " -> confirmed allergic rhinitis");
 end
-// ======== KRAJ ========
+
+// Dubina 3 – kombinovani sindrom
+rule "Forward[B3] CombinedAllergicAsthmaSyndrome"
+when
+    $p : Patient()
+    Finding(type == "Asthma", patient == $p)
+    Finding(type == "ConfirmedAllergicRhinitis", patient == $p)
+then
+    insert(new Finding("AllergicAsthmaSyndrome", $p, true));
+    System.out.println("Forward[B3]: " + $p.getName() + " -> combined allergic asthma syndrome");
+end
+
+// ========================================================
+//  GROUP C: Hronični kašalj → Hronična astma
+// ========================================================
+
+// Dubina 1 – osnovni hronični kašalj
+rule "Forward[C1] ChronicCoughStage1"
+when
+    $p : Patient(
+        hasSymptom("dry cough"),
+        hasSymptom("mild wheezing")
+    )
+then
+    insert(new Finding("ChronicCoughStage1", $p));
+    System.out.println("Forward[C1]: " + $p.getName() + " -> chronic cough suspicion");
+end
+
+// Dubina 2 – produženi kašalj
+rule "Forward[C2] ChronicCoughStage2"
+when
+    $p : Patient(
+        hasSymptom("dry cough"),
+        hasSymptom("mild wheezing"),
+        hasSymptom("cough >8 weeks")
+    )
+    Finding(type == "ChronicCoughStage1", patient == $p)
+then
+    insert(new Finding("ChronicCoughStage2", $p));
+    System.out.println("Forward[C2]: " + $p.getName() + " -> prolonged chronic cough");
+end
+
+// Dubina 3 – potvrđena hronična astma
+rule "Forward[C3] ChronicAsthmaConfirmed"
+when
+    $p : Patient(
+        hasSymptom("dry cough"),
+        hasSymptom("mild wheezing"),
+        hasSymptom("cough >8 weeks"),
+        hasSymptom("family allergy history")
+    )
+    Finding(type == "ChronicCoughStage2", patient == $p)
+then
+    insert(new Finding("ChronicAsthmaPattern", $p, true));
+    System.out.println("Forward[C3]: " + $p.getName() + " -> chronic asthma confirmed");
+end
