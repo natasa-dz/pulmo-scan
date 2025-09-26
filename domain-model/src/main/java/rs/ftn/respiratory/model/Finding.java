@@ -6,6 +6,7 @@ public class Finding implements Serializable {
 
     private String type;
     private Patient patient;
+    private boolean finalDiagnosis = false; // novo polje
 
     public Finding() {
     }
@@ -13,6 +14,12 @@ public class Finding implements Serializable {
     public Finding(String type, Patient patient) {
         this.type = type;
         this.patient = patient;
+    }
+
+    public Finding(String type, Patient patient, boolean finalDiagnosis) {
+        this.type = type;
+        this.patient = patient;
+        this.finalDiagnosis = finalDiagnosis;
     }
 
     public String getType() {
@@ -31,11 +38,20 @@ public class Finding implements Serializable {
         this.patient = patient;
     }
 
+    public boolean isFinalDiagnosis() {
+        return finalDiagnosis;
+    }
+
+    public void setFinalDiagnosis(boolean finalDiagnosis) {
+        this.finalDiagnosis = finalDiagnosis;
+    }
+
     @Override
     public String toString() {
         return "Finding{" +
                 "type='" + type + '\'' +
                 ", patient=" + (patient != null ? patient.getName() : "null") +
+                ", finalDiagnosis=" + finalDiagnosis +
                 '}';
     }
 }

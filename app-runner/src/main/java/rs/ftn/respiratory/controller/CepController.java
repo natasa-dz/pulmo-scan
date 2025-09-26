@@ -2,10 +2,7 @@ package rs.ftn.respiratory.controller;
 
 import org.kie.api.runtime.KieContainer;
 import org.kie.api.runtime.KieSession;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 import rs.ftn.respiratory.model.Finding;
 import rs.ftn.respiratory.model.Symptom;
 
@@ -26,6 +23,7 @@ public class CepController {
     public List<Finding> processSymptoms(@RequestBody List<Symptom> symptoms) {
         KieSession kSession = kieContainer.newKieSession("respiratoryKS");
 
+        // Ubacivanje svih simptoma
         symptoms.forEach(kSession::insert);
         kSession.fireAllRules();
 
