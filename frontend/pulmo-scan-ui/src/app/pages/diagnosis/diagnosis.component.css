@@ -1,0 +1,226 @@
+/* === Container === */
+:host {
+  display: block;
+  font-family: 'Inter', sans-serif;
+  padding: 3rem 2rem;
+  max-width: 900px;
+  margin: 0 auto;
+  background-color: #faf5ff;
+  border-radius: 12px;
+}
+
+/* === Headings === */
+h2 {
+  font-size: 2.2rem;
+  font-weight: 700;
+  color: #4a0072;
+  text-align: center;
+  margin-bottom: 2.5rem;
+}
+
+h3 {
+  font-size: 1.3rem;
+  font-weight: 600;
+  color: #6b21a8;
+  margin-top: 2rem;
+  margin-bottom: 1rem;
+}
+
+/* === Form Layout === */
+form {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 1.5rem;
+  margin-bottom: 2rem;
+}
+
+form label {
+  display: flex;
+  flex-direction: column;
+  font-weight: 500;
+  color: #4c1d95;
+}
+
+form input, form select {
+  padding: 0.65rem 0.75rem;
+  border-radius: 10px;
+  border: 1px solid #d8b4fe;
+  font-size: 1rem;
+  margin-top: 0.3rem;
+  background-color: #fff5fb;
+  transition: border 0.2s ease, box-shadow 0.2s ease;
+}
+
+form input:focus, form select:focus {
+  border-color: #a78bfa;
+  box-shadow: 0 0 0 3px rgba(167,139,250,0.3);
+  outline: none;
+}
+
+.symptom-input {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  align-items: center; /* vertikalno centriranje */
+  margin-bottom: 2rem;
+}
+
+/* Inputi i select – prostrani i uniformni */
+.symptom-input input,
+.symptom-input select {
+  flex: 1 1 220px;      /* zauzima prostor, ali ne previše */
+  min-width: 150px;      /* ne postaje previše mali na mobilnom */
+  padding: 0.7rem 0.9rem;
+  border-radius: 10px;
+  border: 1px solid #d8b4fe;
+  font-size: 1rem;
+  background-color: #fff5fb;
+  transition: all 0.2s ease;
+}
+
+.symptom-input input:focus,
+.symptom-input select:focus {
+  border-color: #a78bfa;
+  box-shadow: 0 0 0 3px rgba(167,139,250,0.3);
+  outline: none;
+}
+
+.symptom-input {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 2rem;
+}
+
+.symptom-input select {
+  flex: 1 1 200px;
+  padding: 0.5rem;
+  border-radius: 8px;
+  border: 1px solid #ccc;
+  background: linear-gradient(90deg, #8525ec33, #ff34a033);
+  color: #333;
+  font-size: 1rem;
+  transition: all 0.2s;
+}
+
+.symptom-input select:focus {
+  border-color: #8525ec;
+  box-shadow: 0 0 0 2px rgba(133,37,236,0.2);
+  outline: none;
+}
+
+.symptom-input button {
+  background: linear-gradient(90deg, #8525ec, #ff34a0);
+  color: #fff;
+  border: none;
+  padding: 0.5rem 1rem;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.symptom-input button:hover {
+  opacity: 0.9;
+}
+
+
+.symptom-dropdown {
+  margin-bottom: 2rem;
+}
+
+.symptom-dropdown select {
+  width: 100%;
+  padding: 0.5rem;
+  border-radius: 8px;
+  border: 1px solid #ccc;
+  font-size: 1rem;
+  background: linear-gradient(90deg, #8525ec33, #ff34a033);
+  color: #333;
+  transition: all 0.2s;
+}
+
+.symptom-dropdown select:focus {
+  border-color: #8525ec;
+  box-shadow: 0 0 0 2px rgba(133,37,236,0.2);
+  outline: none;
+}
+
+
+button {
+  background: linear-gradient(90deg, #8525ec, #ff34a0);
+  color: #fff;
+  border: none;
+  padding: 0.65rem 1.2rem;
+  border-radius: 10px;
+  font-size: 1rem;
+  cursor: pointer;
+  font-weight: 500;
+  transition: all 0.2s ease;
+}
+
+button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 10px rgba(133, 37, 236, 0.3);
+}
+
+button:disabled {
+  background-color: #f0abfc;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+ul.symptoms {
+  list-style: none;
+  padding: 0;
+  margin-bottom: 2rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+ul.symptoms li {
+  background-color: #ffe4f8;
+  padding: 0.5rem 0.8rem;
+  border-radius: 8px;
+  font-weight: 500;
+  color: #6b21a8;
+}
+
+.results {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 1.5rem;
+  margin-top: 2rem;
+}
+
+.results .card {
+  background: linear-gradient(180deg, #fdf4ff, #fce7f3);
+  border-radius: 12px;
+  padding: 1rem;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.results .card h3 {
+  margin-top: 0;
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #7e22ce;
+}
+
+.finding {
+  display: flex;
+  justify-content: space-between;
+  border-bottom: 1px solid #f3e8ff;
+  padding: 0.5rem 0;
+  font-weight: 500;
+  color: #4c1d95;
+}
+
+.finding.final {
+  color: #ec4899; /* final diagnoses highlight */
+  font-weight: 600;
+}

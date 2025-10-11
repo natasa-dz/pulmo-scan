@@ -1,0 +1,72 @@
+<h2>Patient Diagnosis</h2>
+
+<form>
+  <label>
+    Name
+    <input [(ngModel)]="patient.name" name="name" placeholder="Patient Name">
+  </label>
+  <label>
+    Age
+    <input type="number" [(ngModel)]="patient.age" name="age" placeholder="Age">
+  </label>
+  <label>
+    Symptom Duration (days)
+    <input type="number" [(ngModel)]="patient.symptomDuration" name="duration" placeholder="Days">
+  </label>
+</form>
+
+<div class="symptom-input">
+  <select [(ngModel)]="currentSymptom.name" name="symptomName">
+    <option value="" disabled selected>Select Symptom</option>
+    <option *ngFor="let symptom of allSymptoms" [value]="symptom">
+      {{ symptom }}
+    </option>
+  </select>
+
+  <select [(ngModel)]="currentSymptom.severity" name="severity">
+    <option>mild</option>
+    <option>moderate</option>
+    <option>severe</option>
+  </select>
+
+  <button type="button" (click)="addSymptom()" [disabled]="!currentSymptom.name">
+    Add Symptom
+  </button>
+</div>
+
+
+<ul class="symptoms">
+  <li *ngFor="let s of patient.symptoms">{{ s }}</li>
+</ul>
+
+<div class="symptom-buttons" style="display:flex; gap:1rem; flex-wrap:wrap;">
+  <button (click)="runForward()">Forward Diagnosis</button>
+  <button (click)="runBackward()">Backward Diagnosis</button>
+  <button (click)="runCEP()">CEP Symptoms</button>
+</div>
+
+<div class="results">
+  <div class="card">
+    <h3>Forward Findings</h3>
+    <div *ngFor="let f of forwardFindings" class="finding" [class.final]="f.finalDiagnosis">
+      {{ typeDisplayMap[f.type] || f.type }}
+      <span *ngIf="f.finalDiagnosis">(final)</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Backward Findings</h3>
+    <div *ngFor="let f of backwardFindings" class="finding" [class.final]="f.finalDiagnosis">
+      {{ typeDisplayMap[f.type] || f.type }}
+      <span *ngIf="f.finalDiagnosis">(final)</span>
+    </div>
+  </div>
+
+
+  <div class="card">
+    <h3>CEP Findings</h3>
+    <div *ngFor="let f of cepFindings" class="finding" [class.final]="f.finalDiagnosis">
+      {{ f.type }} <span *ngIf="f.finalDiagnosis">(final)</span>
+    </div>
+  </div>
+</div>
