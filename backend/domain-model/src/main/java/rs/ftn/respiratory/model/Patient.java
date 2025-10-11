@@ -4,12 +4,13 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 public class Patient {
     private String id;
     private String name;
     private int age;
-    private int symptomDuration;   // in days
+    private int symptomDuration;
     private Set<String> symptoms = new HashSet<>();
     private Map<String, Double> labResults = new HashMap<>();
 
@@ -35,7 +36,12 @@ public class Patient {
     public void setSymptomDuration(int symptomDuration) { this.symptomDuration = symptomDuration; }
 
     public Set<String> getSymptoms() { return symptoms; }
-    public void setSymptoms(Set<String> symptoms) { this.symptoms = symptoms; }
+
+    public void setSymptoms(Set<String> symptoms) {
+        this.symptoms = symptoms.stream()
+                .map(String::toLowerCase)
+                .collect(Collectors.toSet());
+    }
 
     public Map<String, Double> getLabResults() { return labResults; }
     public void setLabResults(Map<String, Double> labResults) { this.labResults = labResults; }

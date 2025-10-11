@@ -30,12 +30,12 @@ public class ForwardController {
 
         List<Finding> finalFindings = findings.stream()
                 .map(f -> (Finding) f)
-                .filter(f -> List.of(
-                        "Asthma",
-                        "ConfirmedAllergicRhinitis",
-                        "ChronicAsthmaPattern",
-                        "AllergicAsthmaSyndrome"
-                ).contains(f.getType()))
+//                .filter(f -> List.of(
+//                        "Asthma",
+//                        "ConfirmedAllergicRhinitis",
+//                        "ChronicAsthmaPattern",
+//                        "AllergicAsthmaSyndrome"
+//                ).contains(f.getType()))
                 .sorted(Comparator.comparing(Finding::getType))
                 .toList();
 

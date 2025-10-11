@@ -13,9 +13,9 @@ import static org.kie.api.definition.type.Role.Type;
 public class Symptom {
     private String name;
     private String description;
-    private Double value;        // e.g. temperature = 38.5
-    private Date timestamp;   // time when recorded
-    private String severity;     // e.g. mild, moderate, severe
+    private Double value;
+    private Date timestamp;
+    private String severity;
 
     public Symptom() {
         this.timestamp = Date.from(Instant.now());

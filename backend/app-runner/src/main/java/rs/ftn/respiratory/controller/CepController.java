@@ -23,7 +23,6 @@ public class CepController {
     public List<Finding> processSymptoms(@RequestBody List<Symptom> symptoms) {
         KieSession kSession = kieContainer.newKieSession("respiratoryKS");
 
-        // Ubacivanje svih simptoma
         symptoms.forEach(kSession::insert);
         kSession.fireAllRules();
 

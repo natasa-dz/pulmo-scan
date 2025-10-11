@@ -6,7 +6,7 @@ public class Finding implements Serializable {
 
     private String type;
     private Patient patient;
-    private boolean finalDiagnosis = false; // novo polje
+    private boolean finalDiagnosis = false;
 
     public Finding() {
     }

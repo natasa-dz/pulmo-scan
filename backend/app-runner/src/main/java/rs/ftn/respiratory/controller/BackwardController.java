@@ -11,6 +11,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/backward")
+@CrossOrigin("http://localhost:4200")
 public class BackwardController {
 
     private final KieContainer kieContainer;
@@ -27,6 +28,7 @@ public class BackwardController {
 
         Collection<?> findings = kSession.getObjects(o -> o instanceof Finding);
         List<Finding> result = findings.stream().map(f -> (Finding) f).toList();
+        System.out.println("Findings: " + findings);
 
         kSession.dispose();
         return result;
