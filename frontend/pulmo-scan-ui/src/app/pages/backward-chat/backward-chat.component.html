@@ -1,54 +1,63 @@
 <div class="chat-container">
-  <h2>Interaktivna Dijagnostika (Backward Chaining)</h2>
+  <h2>Interactive Diagnosis (Backward Chaining with Switching)</h2>
 
-  <div *ngIf="!currentQuestion && !isDiagnosisComplete" class="control-panel">
-    <p>Molimo odaberite bolest za proveru (ciljna hipoteza):</p>
+  <div *ngIf="!targetHypothesis && !isDiagnosisComplete" class="control-panel">
+    <p>Please select the **initial** disease to check (target hypothesis):</p>
     <select [(ngModel)]="targetHypothesis" class="hypothesis-select">
-      <option [ngValue]="null" disabled>-- Izaberite hipotezu --</option>
+      <option [ngValue]="null" disabled>-- Select Hypothesis --</option>
       <option *ngFor="let h of availableHypotheses" [ngValue]="h.code">{{ h.name }}</option>
     </select>
     <button (click)="startDiagnosis()" [disabled]="!targetHypothesis" class="start-button">
-      Započni Proveru
+      Start Check
     </button>
   </div>
 
   <div *ngIf="currentQuestion && !isDiagnosisComplete" class="chat-box">
     <div class="message system-message">
-      <p>Sistem pita:</p>
+      <p>System asks (Current Target: **{{ targetHypothesis || 'Not set' }}**):</p>
       <p class="question-text">{{ currentQuestion }}</p>
     </div>
     
-    <div class="action-buttons">
-      <button (click)="answerYes()" class="answer-button yes-button">DA</button>
-      <button (click)="answerNo()" class="answer-button no-button">NE</button>
+    <div class="action-buttons" 
+         *ngIf="currentQuestion && !currentQuestion.includes('Switching to candidate')">
+      <button (click)="answerYes()" class="answer-button yes-button">YES</button>
+      <button (click)="answerNo()" class="answer-button no-button">NO</button>
     </div>
   </div>
 
   <div *ngIf="isDiagnosisComplete" class="result-box">
-    <h3>{{ currentQuestion }}</h3>
+    <h3>Diagnosis Result</h3>
     
     <div *ngIf="confirmedFindings.length > 0" class="diagnosis-confirmed">
-      <h4>Potvrđene dijagnoze:</h4>
+      <h4>{{ currentQuestion }}</h4>
       <ul>
         <li *ngFor="let finding of confirmedFindings">
-          {{ finding.type }} (Potvrđeno)
+          ✅ {{ finding.type }} (Confirmed)
         </li>
       </ul>
     </div>
 
-    <div *ngIf="confirmedFindings.length === 0 && targetHypothesis">
-        <p class="rejected-message">Proces provere hipoteze "{{ targetHypothesis }}" je završen. Dijagnoza je **ODBAČENA**.</p>
+    <div *ngIf="rejectedHypothesesLog.length > 0" class="rejection-log">
+        <h4>Tested and Rejected Candidates:</h4>
+        <ul>
+            <li *ngFor="let log of rejectedHypothesesLog">
+                ❌ **{{ log.code }}**: {{ log.reason }}
+            </li>
+        </ul>
+        <p *ngIf="confirmedFindings.length === 0">{{ currentQuestion }}</p>
     </div>
     
-    <button (click)="targetHypothesis = null; isDiagnosisComplete = false;" class="start-button restart-button">
-      Proveri drugu hipotezu
+    <button (click)="resetState()" class="start-button restart-button">
+      Check another hypothesis
     </button>
   </div>
 
   <div class="debug-info">
-    <h4>Trenutno stanje Pacijenta (Debug):</h4>
-    <p>Hipoteza: <strong>{{ targetHypothesis || 'Nije odabrana' }}</strong></p>
-    <p>Simptomi: <span>{{ patientSymptomsList || 'Nema unesenih simptoma' }}</span></p>
-    <p>Lab. Rezultati (CRP): <span>{{ patient.labResults['CRP'] || 'N/A' }}</span></p>
+    <h4>Current Patient State (Debug):</h4>
+    <p>Hypothesis (Target): <strong>{{ targetHypothesis || 'No active target' }}</strong></p>
+    <p>Remaining Candidates: <span>{{ candidateHypotheses.join(', ') || 'None left' }}</span></p> 
+    <p>Symptoms (YES): <span>{{ patientSymptomsList || 'None' }}</span></p>
+    <p>Rejected Symptoms (NO): <span>{{ patientNegatedSymptomsList || 'N/A' }}</span></p>
+    <p>Lab. Results (CRP): <span>{{ patient.labResults['CRP'] || 'N/A' }}</span></p>
   </div>
 </div>

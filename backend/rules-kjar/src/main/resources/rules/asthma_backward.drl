@@ -5,6 +5,9 @@ import rs.ftn.respiratory.model.Finding;
 import java.util.Arrays;
 import java.util.List;
 
+global java.util.Map SYMPTOM_MAP;
+
+
 declare HypothesisDependency
     conclusion: String
     prerequisites: java.util.List
@@ -15,22 +18,21 @@ rule "Init dependencies for Respiratory Backward Chain"
 when
     not( HypothesisDependency(conclusion == "Asthma") )
 then
-    System.out.println("Inicijalizacija logičkih zavisnosti za respiratorne bolesti (Backward Chain)...");
+    System.out.println("Initializing logical dependencies for respiratory diseases (Backward Chain)...");
 
-    // === GROUP A: ASTHMA (A3 <- A2 <- A1) ===
+    // === GROUP A: ASTHMA ===
     insert(new HypothesisDependency("Asthma", Arrays.asList("AsthmaSuspicion", "FamilyAllergyHistory")));
     insert(new HypothesisDependency("AsthmaSuspicion", Arrays.asList("ObstructiveDisease", "Wheezing", "PeriodicSymptoms", "WorseAtNight")));
     insert(new HypothesisDependency("ObstructiveDisease", Arrays.asList("ShortnessOfBreath", "ChestTightness")));
 
-    // === GROUP B: ALLERGIC RHINITIS (B2 <- B1) ===
+    // === GROUP B: ALLERGIC RHINITIS ===
     insert(new HypothesisDependency("ConfirmedAllergicRhinitis", Arrays.asList("AllergicRhinitisSuspicion", "NoFeverOrFatigue")));
     insert(new HypothesisDependency("AllergicRhinitisSuspicion", Arrays.asList("RunnyNose", "Sneezing", "ItchyEyes", "SeasonalOccurrence", "PollenExposure")));
 
-    // === GROUP C: CHRONIC ASTHMA (C3 <- C2 <- C1) ===
+    // === GROUP C: CHRONIC ASTHMA ===
     insert(new HypothesisDependency("ChronicAsthmaPattern", Arrays.asList("ChronicCoughStage2", "FamilyAllergyHistory")));
     insert(new HypothesisDependency("ChronicCoughStage2", Arrays.asList("ChronicCoughStage1", "CoughLongerThan8Weeks")));
     insert(new HypothesisDependency("ChronicCoughStage1", Arrays.asList("DryCough", "MildWheezing")));
-
 end
 
 // ========================================================
@@ -39,53 +41,41 @@ end
 
 query proveHypothesis(String $hypothesis)
 
-    // === Osnovni (bazni) dokazi - simptomi (listovi) ===
-    ( eval($hypothesis.equals("ShortnessOfBreath")) and exists Patient(hasSymptom("shortness of breath")) )
-    or
-    ( eval($hypothesis.equals("ChestTightness")) and exists Patient(hasSymptom("chest tightness")) )
-    or
-    ( eval($hypothesis.equals("Wheezing")) and exists Patient(hasSymptom("wheezing")) )
-    or
-    ( eval($hypothesis.equals("PeriodicSymptoms")) and exists Patient(hasSymptom("periodic symptoms")) )
-    or
-    ( eval($hypothesis.equals("WorseAtNight")) and exists Patient(hasSymptom("worse at night")) )
-    or
-    ( eval($hypothesis.equals("FamilyAllergyHistory")) and exists Patient(hasSymptom("family allergy history")) )
-    or
-    ( eval($hypothesis.equals("RunnyNose")) and exists Patient(hasSymptom("runny nose")) )
-    or
-    ( eval($hypothesis.equals("Sneezing")) and exists Patient(hasSymptom("sneezing")) )
-    or
-    ( eval($hypothesis.equals("ItchyEyes")) and exists Patient(hasSymptom("itchy eyes")) )
-    or
-    ( eval($hypothesis.equals("SeasonalOccurrence")) and exists Patient(hasSymptom("seasonal occurrence")) )
-    or
-    ( eval($hypothesis.equals("PollenExposure")) and exists Patient(hasSymptom("pollen exposure")) )
-    or
-    ( eval($hypothesis.equals("DryCough")) and exists Patient(hasSymptom("dry cough")) )
-    or
-    ( eval($hypothesis.equals("MildWheezing")) and exists Patient(hasSymptom("mild wheezing")) )
-    or
-    ( eval($hypothesis.equals("CoughLongerThan8Weeks")) and exists Patient(hasSymptom("cough >8 weeks")) )
-    or
-    // SLOŽENI BAZNI USLOV: ISPRAVLJENO VEZIVANJE PACIJENTA ZA $p
-    (
-        eval($hypothesis.equals("NoFeverOrFatigue")) and
-        $p: Patient() and // <-- Ispravka: Vezujemo $p da bi bio dostupan u eval-u ispod
-        eval( !$p.hasSymptom("fever") && !$p.hasSymptom("fatigue") )
-    )
-    or
-    // Potvrđeni nalaz
-    ( exists Finding(type == $hypothesis, confirmed == true) )
+    $p: Patient() // Vezivanje pacijenta na najvišem nivou
 
-    or
-    // === Rekurzivni korak ===
-    (
-        $z: HypothesisDependency(conclusion == $hypothesis) and
-        not (
-            String($pReq: this) from $z.prerequisites
+    // Koristimo opseg OR uslova unutar zagrada za jasno definisanje logike
+    and (
+        // 1. Potvrđen Bazni Simptom
+        (
+            $symptomCode : String() from Arrays.asList(
+                "ShortnessOfBreath", "ChestTightness", "Wheezing", "PeriodicSymptoms", "WorseAtNight",
+                "FamilyAllergyHistory", "RunnyNose", "Sneezing", "ItchyEyes", "SeasonalOccurrence",
+                "PollenExposure", "DryCough", "MildWheezing", "CoughLongerThan8Weeks"
+            )
+            and eval($hypothesis.equals($symptomCode))
+            and eval($p.hasSymptom((String)SYMPTOM_MAP.get($symptomCode)))
+        )
+        or
+        // 2. Složeni bazni uslov: NoFeverOrFatigue
+        (
+            eval($hypothesis.equals("NoFeverOrFatigue"))
+            and eval( !$p.hasSymptom("fever") && !$p.hasSymptom("fatigue") )
+        )
+        or
+        // 3. Potvrđeni Nalaz
+        ( exists Finding(type == $hypothesis, confirmed == true) )
+
+        or
+        // 4. Rekurzivni korak
+        (
+            $z: HypothesisDependency(conclusion == $hypothesis)
             and
-            not proveHypothesis($pReq;)
+            // Proverava da li se SVE zavisnosti mogu dokazati (negacija negacije)
+            not (
+                String($pReq: this) from $z.prerequisites
+                and
+                not proveHypothesis($pReq;)
+            )
         )
     )
 end
@@ -102,7 +92,7 @@ when
     proveHypothesis("Asthma";)
     not Finding(type == "Asthma", patient == $p)
 then
-    System.out.println("Potvrđena Astma (rekurzivno dokazano) za: " + $p.getName());
+    System.out.println("Asthma confirmed (recursively proven) for: " + $p.getName());
     insert(new Finding("Asthma", $p, true));
 end
 
@@ -114,7 +104,7 @@ when
     proveHypothesis("ConfirmedAllergicRhinitis";)
     not Finding(type == "ConfirmedAllergicRhinitis", patient == $p)
 then
-    System.out.println("Potvrđen Alergijski Rinitis (rekurzivno dokazano) za: " + $p.getName());
+    System.out.println("Allergic Rhinitis confirmed (recursively proven) for: " + $p.getName());
     insert(new Finding("ConfirmedAllergicRhinitis", $p, true));
 end
 
@@ -126,6 +116,6 @@ when
     proveHypothesis("ChronicAsthmaPattern";)
     not Finding(type == "ChronicAsthmaPattern", patient == $p)
 then
-    System.out.println("Potvrđen Hronični obrazac Astme (rekurzivno dokazano) za: " + $p.getName());
+    System.out.println("Chronic Asthma Pattern confirmed (recursively proven) for: " + $p.getName());
     insert(new Finding("ChronicAsthmaPattern", $p, true));
 end

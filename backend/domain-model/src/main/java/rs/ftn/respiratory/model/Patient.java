@@ -1,7 +1,9 @@
 package rs.ftn.respiratory.model;
 
+import java.util.ArrayList; // Uvezeno za kreiranje nove liste u getteru
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List; // Uvezeno
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -13,6 +15,9 @@ public class Patient {
     private int symptomDuration;
     private Set<String> symptoms = new HashSet<>();
     private Map<String, Double> labResults = new HashMap<>();
+
+    // NOVO POLJE: Simptomi za koje je eksplicitno rečeno NE.
+    private Set<String> negatedSymptoms = new HashSet<>();
 
     public Patient() {}
 
@@ -35,20 +40,29 @@ public class Patient {
     public int getSymptomDuration() { return symptomDuration; }
     public void setSymptomDuration(int symptomDuration) { this.symptomDuration = symptomDuration; }
 
+    // Simptomi (DA)
     public Set<String> getSymptoms() { return symptoms; }
-
     public void setSymptoms(Set<String> symptoms) {
         this.symptoms = symptoms.stream()
                 .map(String::toLowerCase)
                 .collect(Collectors.toSet());
     }
 
-    public Map<String, Double> getLabResults() { return labResults; }
-    public void setLabResults(Map<String, Double> labResults) { this.labResults = labResults; }
+    // NOVO: Negirani simptomi (NE)
+    // Getter vraća Set, ali je poželjno da seteri primaju Set ili List
+    public Set<String> getNegatedSymptoms() { return negatedSymptoms; }
+    public void setNegatedSymptoms(Set<String> negatedSymptoms) {
+        this.negatedSymptoms = negatedSymptoms.stream()
+                .map(String::toLowerCase)
+                .collect(Collectors.toSet());
+    }
 
     public void addSymptom(String s) {
         if (s != null) {
-            symptoms.add(s.trim().toLowerCase());
+            String lowerS = s.trim().toLowerCase();
+            symptoms.add(lowerS);
+            // Opciono: Uklonimo ga iz negiranih ako je dodato u potvrđene
+            negatedSymptoms.remove(lowerS);
         }
     }
 
@@ -56,6 +70,9 @@ public class Patient {
     public boolean hasSymptom(String s) {
         return symptoms.contains(s.trim().toLowerCase());
     }
+
+    public Map<String, Double> getLabResults() { return labResults; }
+    public void setLabResults(Map<String, Double> labResults) { this.labResults = labResults; }
 
     public void addLabResult(String test, Double value) {
         labResults.put(test, value);
@@ -98,6 +115,7 @@ public class Patient {
                 ", age=" + age +
                 ", symptomDuration=" + symptomDuration +
                 ", symptoms=" + symptoms +
+                ", negatedSymptoms=" + negatedSymptoms + // DODATO
                 ", labResults=" + labResults +
                 '}';
     }
