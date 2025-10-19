@@ -5,5 +5,5 @@ import { BackwardChatComponent } from './pages/backward-chat/backward-chat.compo
 export const routes: Routes = [
   { path: '', redirectTo: 'diagnosis', pathMatch: 'full' },
   { path: 'diagnosis', component: DiagnosisComponent },
-  { path: 'diagnosis/backward', component:BackwardChatComponent }
+  { path: 'diagnosis/backward', component: BackwardChatComponent }
 ];

@@ -15,12 +15,9 @@ import { NgForOf, NgIf } from '@angular/common';
   imports: [FormsModule, NgForOf, NgIf]
 })
 export class BackwardChatComponent implements OnInit {
-
-  // --- Application State ---
   patient: Patient;
   targetHypothesis: string | null = null;
 
-  // NEW: List of hypotheses to check (for flow control)
   candidateHypotheses: string[] = [];
   rejectedHypothesesLog: { code: string, reason: string }[] = [];
 
@@ -30,14 +27,12 @@ export class BackwardChatComponent implements OnInit {
   confirmedFindings: Finding[] = [];
   isDiagnosisComplete: boolean = false;
 
-  // Available Hypotheses (Translated names)
   availableHypotheses = [
     { code: 'Asthma', name: 'Asthma' },
     { code: 'ConfirmedAllergicRhinitis', name: 'Allergic Rhinitis' },
     { code: 'ChronicAsthmaPattern', name: 'Chronic Asthma Pattern' },
   ];
 
-  // Ubacujemo ChangeDetectorRef
   constructor(private backwardService: DiagnosisService, private cd: ChangeDetectorRef) {
     this.patient = this.initializePatient();
   }
@@ -71,74 +66,60 @@ export class BackwardChatComponent implements OnInit {
     this.currentQuestion = 'Please select a disease to check (target hypothesis).';
   }
 
-  /**
-   * Starts the Backward Chaining process with the selected hypothesis.
-   */
   startDiagnosis(): void {
     if (!this.targetHypothesis) {
       alert('Please select a disease to check.');
       return;
     }
 
-    // 1. Reset state
     this.patient = this.initializePatient();
     this.isDiagnosisComplete = false;
     this.confirmedFindings = [];
     this.rejectedHypothesesLog = [];
     this.symptomCodeForPatient = '';
 
-    // 2. Initialize candidates...
     const initialHypotheses = this.availableHypotheses.map(h => h.code);
     this.candidateHypotheses = [this.targetHypothesis].concat(
       initialHypotheses.filter(h => h !== this.targetHypothesis)
     );
 
-    // 3. Postavlja stanje za prikaz
     this.currentQuestion = 'Requesting the first question from the system...';
 
-    // Forsirano renderovanje: Osiguravamo da se kontrolna tabla sakrije.
     this.cd.detectChanges();
-
-    // 4. Pokreće komunikaciju sa backendom
     this.askNextStep();
   }
 
-  /**
-   * Sends the current patient state to the backend and gets the next step.
-   */
   askNextStep(): void {
     if (!this.targetHypothesis) {
       this.handleAllHypothesesRejected();
       return;
     }
 
-    // Show "processing" state during API call
     if (!this.currentQuestion.includes('Requesting the first question')) {
       this.currentQuestion = 'System is processing the answer...';
     }
+    this.cd.detectChanges();
 
     this.backwardService.getNextStep(this.patient, this.targetHypothesis)
       .subscribe({
         next: (response: BackwardResponse) => {
           this.handleBackendResponse(response);
+          this.cd.detectChanges();
         },
         error: (err: any) => {
           console.error('Backend error:', err);
           this.currentQuestion = 'Error communicating with the system.';
           this.isDiagnosisComplete = true;
+          this.cd.detectChanges();
         }
       });
   }
 
-  /**
-   * Handles the server response and implements the hypothesis switching logic.
-   */
   handleBackendResponse(response: BackwardResponse): void {
     switch (response.status) {
       case 'ASK_QUESTION':
         this.currentQuestion = response.question!;
         this.symptomCodeForPatient = response.symptomCodeForPatient!;
-        this.cd.detectChanges();
         break;
 
       case 'DIAGNOSIS_CONFIRMED':
@@ -157,7 +138,8 @@ export class BackwardChatComponent implements OnInit {
           this.currentQuestion = `❌ Hypothesis ${rejectedCode} rejected. Switching to candidate: ${this.targetHypothesis}...`;
 
           this.patient.negatedSymptoms = [];
-
+          this.cd.detectChanges();
+          
           setTimeout(() => this.askNextStep(), 1500);
         } else {
           this.handleAllHypothesesRejected();
@@ -174,11 +156,9 @@ export class BackwardChatComponent implements OnInit {
     this.targetHypothesis = null;
     this.currentQuestion = `Diagnostic process finished. None of the selected hypotheses were confirmed.`;
     this.isDiagnosisComplete = true;
+    this.cd.detectChanges(); 
   }
 
-  /**
-   * User answers "YES".
-   */
   answerYes(): void {
     if (this.symptomCodeForPatient && this.currentQuestion && this.currentQuestion.includes('?')) {
       const symptomCode = this.symptomCodeForPatient.toLowerCase();
@@ -198,9 +178,6 @@ export class BackwardChatComponent implements OnInit {
     }
   }
 
-  /**
-   * User answers "NO".
-   */
   answerNo(): void {
     if (this.symptomCodeForPatient && this.currentQuestion && this.currentQuestion.includes('?')) {
       const symptomCode = this.symptomCodeForPatient.toLowerCase();
@@ -218,7 +195,6 @@ export class BackwardChatComponent implements OnInit {
     this.askNextStep();
   }
 
-  // Helper functions for debug view
   get patientSymptomsList(): string {
     return this.patient.symptoms.join(', ');
   }

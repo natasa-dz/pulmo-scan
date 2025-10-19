@@ -41,7 +41,6 @@
 
 <div class="symptom-buttons" style="display:flex; gap:1rem; flex-wrap:wrap;">
   <button (click)="runForward()">Forward Diagnosis</button>
-  <button (click)="goToBackward()">Backward Diagnosis</button>
   <button (click)="runCEP()">CEP Symptoms</button>
 </div>
 
@@ -53,15 +52,6 @@
       <span *ngIf="f.finalDiagnosis">(final)</span>
     </div>
   </div>
-
-  <div class="card">
-    <h3>Backward Findings</h3>
-    <div *ngFor="let f of backwardFindings" class="finding" [class.final]="f.finalDiagnosis">
-      {{ typeDisplayMap[f.type] || f.type }}
-      <span *ngIf="f.finalDiagnosis">(final)</span>
-    </div>
-  </div>
-
 
   <div class="card">
     <h3>CEP Findings</h3>

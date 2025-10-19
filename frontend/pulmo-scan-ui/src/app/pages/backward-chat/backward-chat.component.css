@@ -1,140 +1,225 @@
-/* src/app/backward-chat/backward-chat.component.css */
-
-.chat-container {
-  max-width: 600px;
-  margin: 40px auto;
-  padding: 25px;
-  border-radius: 12px;
-  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
-  background-color: #ffffff;
-  font-family: Arial, sans-serif;
+:host {
+    display: block;
+    font-family: 'Inter', sans-serif;
+    padding: 3rem 2rem;
+    max-width: 900px;
+    margin: 0 auto;
+    background-color: #faf5ff; 
+    border-radius: 12px;
 }
 
 h2 {
-  text-align: center;
-  color: #1e3a8a;
-  margin-bottom: 25px;
-  border-bottom: 2px solid #e0e7ff;
-  padding-bottom: 10px;
+    font-size: 2.2rem;
+    font-weight: 700;
+    color: #4a0072;
+    text-align: center;
+    margin-bottom: 2.5rem;
 }
 
-.control-panel, .result-box, .chat-box {
-  padding: 20px;
-  border-radius: 8px;
-  margin-bottom: 20px;
-  background-color: #f7f9fc;
-  border: 1px solid #d1d5db;
+h3 {
+    font-size: 1.3rem;
+    font-weight: 600;
+    color: #6b21a8;
+    margin-top: 2rem;
+    margin-bottom: 1rem;
+}
+
+h4 {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: #4c1d95;
+    margin-top: 1.5rem;
+    border-bottom: 2px solid #f3e8ff;
+    padding-bottom: 0.3rem;
+}
+
+.control-panel {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+    padding: 1.5rem;
+    background-color: #f3e8ff;
+    border-radius: 10px;
+    margin-bottom: 2rem;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
+
+.control-panel p {
+    font-weight: 500;
+    color: #4c1d95;
+    margin: 0;
 }
 
 .hypothesis-select {
-  padding: 10px;
-  margin-right: 15px;
-  border: 1px solid #9ca3af;
-  border-radius: 6px;
-  min-width: 250px;
+    padding: 0.65rem 0.75rem;
+    border-radius: 10px;
+    border: 1px solid #d8b4fe;
+    font-size: 1rem;
+    background-color: #fff5fb;
+    width: 100%;
+    max-width: 300px;
+    transition: border 0.2s ease, box-shadow 0.2s ease;
 }
 
-.start-button {
-  padding: 10px 20px;
-  background-color: #3b82f6;
-  color: white;
-  border: none;
-  border-radius: 6px;
-  cursor: pointer;
-  transition: background-color 0.3s;
-  font-weight: bold;
+.hypothesis-select:focus {
+    border-color: #a78bfa;
+    box-shadow: 0 0 0 3px rgba(167, 139, 250, 0.3);
+    outline: none;
 }
 
-.start-button:hover:not([disabled]) {
-  background-color: #2563eb;
+
+.chat-box {
+    margin-bottom: 2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
 }
 
-.start-button:disabled {
-    background-color: #93c5fd;
-    cursor: not-allowed;
+.message {
+    padding: 1.2rem 1.5rem;
+    border-radius: 15px;
+    max-width: 80%;
+    margin-bottom: 0.5rem;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
 }
 
-/* Chat Styling */
 .system-message {
-  background-color: #e5e7eb;
-  border-left: 5px solid #3b82f6;
-  padding: 15px;
-  margin-bottom: 20px;
-  border-radius: 6px;
+    background: linear-gradient(135deg, #7e22ce, #a78bfa);
+    color: #ffffff;
+    align-self: flex-start;
+    border-bottom-left-radius: 4px; 
 }
 
-.question-text {
-  font-weight: bold;
-  color: #111827;
-  font-size: 1.1em;
+.system-message p {
+    margin: 0;
 }
+
+.system-message .question-text {
+    font-size: 1.15rem;
+    font-weight: 500;
+    margin-top: 0.5rem;
+}
+
 
 .action-buttons {
-  display: flex;
-  gap: 20px;
-  justify-content: center;
+    display: flex;
+    gap: 1rem;
+    justify-content: center;
+    margin-top: 0.5rem;
 }
 
 .answer-button {
-  padding: 12px 35px;
-  border: none;
-  border-radius: 30px;
-  color: white;
-  font-weight: bold;
-  cursor: pointer;
-  transition: transform 0.1s;
+    background: linear-gradient(90deg, #8525ec, #ff34a0);
+    color: #fff;
+    border: none;
+    padding: 0.8rem 1.8rem;
+    border-radius: 10px;
+    font-size: 1.05rem;
+    cursor: pointer;
+    font-weight: 600;
+    transition: all 0.2s ease;
+    flex-grow: 1;
+    max-width: 180px;
 }
 
-.answer-button:active {
-  transform: translateY(2px);
+.answer-button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 10px rgba(133, 37, 236, 0.4);
 }
 
 .yes-button {
-  background-color: #10b981; /* Zelena */
-}
-
-.yes-button:hover {
-  background-color: #059669;
+    background: linear-gradient(90deg, #4c1d95, #6b21a8);
 }
 
 .no-button {
-  background-color: #ef4444; /* Crvena */
+    background: linear-gradient(90deg, #ec4899, #f472b6);
 }
 
-.no-button:hover {
-  background-color: #dc2626;
+.result-box {
+    padding: 1.5rem;
+    background-color: #fdf4ff;
+    border: 2px solid #e9d5ff;
+    border-radius: 12px;
 }
 
-/* Result Styling */
-.result-box h3 {
-  color: #1e3a8a;
+.diagnosis-confirmed h4 {
+    color: #16a34a;
+    font-weight: 700;
+    font-size: 1.2rem;
 }
 
-.diagnosis-confirmed {
-    margin-top: 15px;
-    padding: 15px;
-    background-color: #d1fae5; /* Svetlo zelena */
-    border: 1px solid #34d399;
+.diagnosis-confirmed ul {
+    list-style: none;
+    padding-left: 0;
+}
+
+.diagnosis-confirmed li {
+    background-color: #ecfdf5;
     color: #065f46;
-    border-radius: 6px;
+    padding: 0.5rem 0.8rem;
+    border-radius: 8px;
+    margin-bottom: 0.5rem;
+    font-weight: 500;
 }
 
-.rejected-message {
+.rejection-log {
+    margin-top: 1.5rem;
+}
+
+.rejection-log h4 {
+    color: #dc2626;
+    font-size: 1.1rem;
+    font-weight: 700;
+    border: none;
+    padding-bottom: 0;
+}
+
+.rejection-log ul {
+    list-style: none;
+    padding-left: 0;
+}
+
+.rejection-log li {
+    background-color: #fee2e2;
     color: #991b1b;
-    font-weight: bold;
+    padding: 0.5rem 0.8rem;
+    border-radius: 8px;
+    margin-bottom: 0.5rem;
+    font-size: 0.95rem;
+}
+
+.restart-button {
+    margin-top: 1.5rem;
+    width: 100%;
+    background: linear-gradient(90deg, #6b21a8, #9333ea);
 }
 
 .debug-info {
-  margin-top: 25px;
-  padding: 15px;
-  background-color: #f3f4f6;
-  border-radius: 6px;
-  font-size: 0.85em;
-  color: #4b5563;
-  border-top: 1px dashed #d1d5db;
+    margin-top: 3rem;
+    padding: 1rem;
+    background-color: #f3e8ff;
+    border-radius: 10px;
+    border-left: 5px solid #a78bfa;
+}
+
+.debug-info p {
+    margin: 0.5rem 0;
+    font-size: 0.95rem;
+    color: #4c1d95;
 }
 
 .debug-info span {
-  font-style: italic;
-  color: #6b7280;
+    font-weight: 500;
+    color: #7e22ce;
+}
+
+@media (max-width: 600px) {
+    .action-buttons {
+        flex-direction: column;
+    }
+    
+    .answer-button {
+        max-width: 100%;
+    }
 }

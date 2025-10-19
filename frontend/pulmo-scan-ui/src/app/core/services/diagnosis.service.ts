@@ -21,17 +21,8 @@ export class DiagnosisService {
   }
 
   public getNextStep(patient: Patient, targetHypothesis: string): Observable<BackwardResponse> {
-    
-    // **ISPRAVLJENA LOGIKA KONVERZIJE:**
-    // 1. 'symptoms' je već string[] pa se šalje direktno.
-    // 2. 'labResults' je Record<string, number> (plain JS object) i šalje se direktno.
-    
     const patientData = {
       ...patient,
-      // Nema potrebe za konverzijom Record u objekat, jer je to već slučaj!
-      // Ako su simptomi Set (kao u mom predlogu), onda bi trebalo:
-      // symptoms: Array.from(patient.symptoms),
-      // Ali pošto je kod vas string[], šaljemo ga direktno.
     };
     
     return this.http.post<BackwardResponse>(

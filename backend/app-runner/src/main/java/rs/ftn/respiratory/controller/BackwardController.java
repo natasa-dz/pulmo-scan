@@ -5,7 +5,6 @@ import org.kie.api.runtime.KieSession;
 import org.springframework.web.bind.annotation.*;
 import rs.ftn.respiratory.model.Finding;
 import rs.ftn.respiratory.model.Patient;
-import java.util.ArrayList; // Dodato
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -19,7 +18,8 @@ import static java.util.Map.entry;
 public class BackwardController {
 
     private final KieContainer kieContainer;
-    private static final Map<String, String> SYMPTOM_MAP = Map.ofEntries(
+
+    public static final Map<String, String> SYMPTOM_MAP = Map.ofEntries(
             entry("ShortnessOfBreath", "shortness of breath"),
             entry("ChestTightness", "chest tightness"),
             entry("Wheezing", "wheezing"),
@@ -35,10 +35,12 @@ public class BackwardController {
 
             entry("DryCough", "dry cough"),
             entry("MildWheezing", "mild wheezing"),
-            entry("CoughLongerThan8Weeks", "cough longer than 8 weeks") // Koristimo puni naziv
+            entry("CoughLongerThan8Weeks", "cough >8 weeks"),
+
+            entry("fever", "fever"),
+            entry("fatigue", "fatigue")
     );
 
-    // KORIGOVANO: SVE NA ENGLESKI
     private static final Map<String, String> SYMPTOM_QUESTIONS = Map.ofEntries(
             entry("ShortnessOfBreath", "Does the patient experience shortness of breath?"),
             entry("ChestTightness", "Does the patient feel chest tightness?"),
@@ -55,14 +57,25 @@ public class BackwardController {
 
             entry("DryCough", "Does the patient have a dry cough?"),
             entry("MildWheezing", "Does the patient have mild wheezing?"),
-            entry("CoughLongerThan8Weeks", "Does the cough last longer than 8 weeks?")
-    );
+            entry("CoughLongerThan8Weeks", "Does the cough last longer than 8 weeks?"),
 
-// ... (ostatak koda je isti)
+            entry("fever", "Does the patient have a fever?"),
+            entry("fatigue", "Does the patient feel severe fatigue?")
+    );
 
     public BackwardController(KieContainer kieContainer) {
         this.kieContainer = kieContainer;
     }
+
+    public static boolean safeHasSymptom(Patient patient, String symptomName) {
+        if (symptomName == null) return false;
+
+        String target = symptomName.trim().toLowerCase();
+
+        return patient.getSymptoms().stream()
+                .anyMatch(s -> s.trim().toLowerCase().equals(target));
+    }
+
 
     @PostMapping("/next_step/{targetHypothesis}")
     public Map<String, Object> nextStep(
@@ -71,27 +84,53 @@ public class BackwardController {
 
         KieSession kSession = kieContainer.newKieSession("respiratoryKS");
         kSession.insert(patient);
-        kSession.fireAllRules();
+        int initialRulesFired = kSession.fireAllRules();
+        System.out.println("DEBUG: Initial rules fired: " + initialRulesFired);
+
         List<Finding> confirmed = kSession.getObjects(o ->
-                        o instanceof Finding && ((Finding) o).getType().equals(targetHypothesis) && ((Finding) o).isConfirmed())
+                        o instanceof Finding &&
+                                ((Finding) o).getType().equals(targetHypothesis) &&
+                                ((Finding) o).isConfirmed())
                 .stream().map(f -> (Finding) f).collect(Collectors.toList());
 
         if (!confirmed.isEmpty()) {
             kSession.dispose();
             return Map.of("status", "DIAGNOSIS_CONFIRMED", "findings", confirmed);
         }
+
         String nextSymptomHypothesisCode = getNextRequiredSymptom(patient, targetHypothesis);
 
-        kSession.dispose();
-
         if (nextSymptomHypothesisCode != null) {
+            kSession.dispose();
+
             return Map.of(
                     "status", "ASK_QUESTION",
                     "question", SYMPTOM_QUESTIONS.get(nextSymptomHypothesisCode),
                     "symptomCodeForPatient", SYMPTOM_MAP.get(nextSymptomHypothesisCode)
             );
         } else {
-            return Map.of("status", "DIAGNOSIS_REJECTED", "message", "Nema dovoljno dokaza za hipotezu: " + targetHypothesis + " (Svi direktno proverljivi simptomi su ispitani).");
+            System.out.println("DEBUG: All base symptoms for " + targetHypothesis + " are gathered (confirmed or negated). Rerunning FC for final confirmation.");
+
+            kSession.insert(patient);
+            int finalRulesFired = kSession.fireAllRules();
+
+            System.out.println("DEBUG: Final rules fired: " + finalRulesFired);
+
+            confirmed = kSession.getObjects(o ->
+                            o instanceof Finding &&
+                                    ((Finding) o).getType().equals(targetHypothesis) &&
+                                    ((Finding) o).isConfirmed())
+                    .stream().map(f -> (Finding) f).collect(Collectors.toList());
+
+            kSession.dispose();
+
+            if (!confirmed.isEmpty()) {
+                return Map.of("status", "DIAGNOSIS_CONFIRMED", "findings", confirmed);
+            } else {
+                // KORIGOVANA USER-FRIENDLY PORUKA
+                String rejectionMessage = "The system has checked all available information for " + targetHypothesis + " and determined that the full criteria have not been met. No definitive finding could be confirmed.";
+                return Map.of("status", "DIAGNOSIS_REJECTED", "message", rejectionMessage);
+            }
         }
     }
 
@@ -106,7 +145,8 @@ public class BackwardController {
         } else if (hypothesis.equals("ConfirmedAllergicRhinitis")) {
             requiredBaseSymptoms = Set.of(
                     "RunnyNose", "Sneezing", "ItchyEyes",
-                    "SeasonalOccurrence", "PollenExposure"
+                    "SeasonalOccurrence", "PollenExposure",
+                    "fever", "fatigue"
             );
         } else if (hypothesis.equals("ChronicAsthmaPattern")) {
             requiredBaseSymptoms = Set.of(

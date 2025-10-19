@@ -1,15 +1,12 @@
 <div class="chat-container">
-  <h2>Interactive Diagnosis (Backward Chaining with Switching)</h2>
+  <h2>Patient diagnosis</h2>
 
   <div *ngIf="!targetHypothesis && !isDiagnosisComplete" class="control-panel">
-    <p>Please select the **initial** disease to check (target hypothesis):</p>
+    <p>Please select the target hypothesis:</p>
     <select [(ngModel)]="targetHypothesis" class="hypothesis-select">
       <option [ngValue]="null" disabled>-- Select Hypothesis --</option>
       <option *ngFor="let h of availableHypotheses" [ngValue]="h.code">{{ h.name }}</option>
     </select>
-    <button (click)="startDiagnosis()" [disabled]="!targetHypothesis" class="start-button">
-      Start Check
-    </button>
   </div>
 
   <div *ngIf="currentQuestion && !isDiagnosisComplete" class="chat-box">
@@ -53,11 +50,9 @@
   </div>
 
   <div class="debug-info">
-    <h4>Current Patient State (Debug):</h4>
+    <h4>Current Patient State:</h4>
     <p>Hypothesis (Target): <strong>{{ targetHypothesis || 'No active target' }}</strong></p>
-    <p>Remaining Candidates: <span>{{ candidateHypotheses.join(', ') || 'None left' }}</span></p> 
     <p>Symptoms (YES): <span>{{ patientSymptomsList || 'None' }}</span></p>
     <p>Rejected Symptoms (NO): <span>{{ patientNegatedSymptomsList || 'N/A' }}</span></p>
-    <p>Lab. Results (CRP): <span>{{ patient.labResults['CRP'] || 'N/A' }}</span></p>
   </div>
 </div>

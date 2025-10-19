@@ -5,7 +5,8 @@ import rs.ftn.respiratory.model.Finding;
 import java.util.Arrays;
 import java.util.List;
 
-global java.util.Map SYMPTOM_MAP;
+// Import statičke metode za bezbednu proveru simptoma
+import static rs.ftn.respiratory.controller.BackwardController.safeHasSymptom;
 
 
 declare HypothesisDependency
@@ -18,104 +19,192 @@ rule "Init dependencies for Respiratory Backward Chain"
 when
     not( HypothesisDependency(conclusion == "Asthma") )
 then
-    System.out.println("Initializing logical dependencies for respiratory diseases (Backward Chain)...");
+    System.out.println("Initializing logical dependencies (for reference only)...");
 
-    // === GROUP A: ASTHMA ===
+    // Definicije ostaju kao referenca:
     insert(new HypothesisDependency("Asthma", Arrays.asList("AsthmaSuspicion", "FamilyAllergyHistory")));
     insert(new HypothesisDependency("AsthmaSuspicion", Arrays.asList("ObstructiveDisease", "Wheezing", "PeriodicSymptoms", "WorseAtNight")));
     insert(new HypothesisDependency("ObstructiveDisease", Arrays.asList("ShortnessOfBreath", "ChestTightness")));
 
-    // === GROUP B: ALLERGIC RHINITIS ===
     insert(new HypothesisDependency("ConfirmedAllergicRhinitis", Arrays.asList("AllergicRhinitisSuspicion", "NoFeverOrFatigue")));
     insert(new HypothesisDependency("AllergicRhinitisSuspicion", Arrays.asList("RunnyNose", "Sneezing", "ItchyEyes", "SeasonalOccurrence", "PollenExposure")));
 
-    // === GROUP C: CHRONIC ASTHMA ===
+    // Vraćamo zavisnost na Stage 2
     insert(new HypothesisDependency("ChronicAsthmaPattern", Arrays.asList("ChronicCoughStage2", "FamilyAllergyHistory")));
+    // Dodajemo zavisnost Stage 1 -> Stage 2 (za Backward Chaining reference)
     insert(new HypothesisDependency("ChronicCoughStage2", Arrays.asList("ChronicCoughStage1", "CoughLongerThan8Weeks")));
     insert(new HypothesisDependency("ChronicCoughStage1", Arrays.asList("DryCough", "MildWheezing")));
 end
 
+---
+
 // ========================================================
-//  REKURZIVNI UPIT (QUERY)
+//  JEDNOSTAVNI QUERY (proveHypothesis)
 // ========================================================
 
 query proveHypothesis(String $hypothesis)
 
-    $p: Patient() // Vezivanje pacijenta na najvišem nivou
+    $p: Patient()
 
-    // Koristimo opseg OR uslova unutar zagrada za jasno definisanje logike
     and (
-        // 1. Potvrđen Bazni Simptom
+        // 1. Potvrđen Bazni Simptom (koristimo safeHasSymptom)
         (
             $symptomCode : String() from Arrays.asList(
                 "ShortnessOfBreath", "ChestTightness", "Wheezing", "PeriodicSymptoms", "WorseAtNight",
                 "FamilyAllergyHistory", "RunnyNose", "Sneezing", "ItchyEyes", "SeasonalOccurrence",
-                "PollenExposure", "DryCough", "MildWheezing", "CoughLongerThan8Weeks"
+                "PollenExposure", "DryCough", "MildWheezing", "CoughLongerThan8Weeks", // Korigovan naziv u mapi
+                "fever", "fatigue"
             )
             and eval($hypothesis.equals($symptomCode))
-            and eval($p.hasSymptom((String)SYMPTOM_MAP.get($symptomCode)))
+
+            // Provera prisutnosti (YES)
+            and eval(safeHasSymptom($p, (String)rs.ftn.respiratory.controller.BackwardController.SYMPTOM_MAP.get($symptomCode)))
+            // Provera da NEMA negacije (NO)
+            and eval(!$p.getNegatedSymptoms().contains((String)rs.ftn.respiratory.controller.BackwardController.SYMPTOM_MAP.get($symptomCode)))
         )
         or
         // 2. Složeni bazni uslov: NoFeverOrFatigue
         (
             eval($hypothesis.equals("NoFeverOrFatigue"))
-            and eval( !$p.hasSymptom("fever") && !$p.hasSymptom("fatigue") )
+            and eval(
+                !safeHasSymptom($p, "fever") &&
+                !safeHasSymptom($p, "fatigue")
+                )
         )
         or
         // 3. Potvrđeni Nalaz
-        ( exists Finding(type == $hypothesis, confirmed == true) )
-
-        or
-        // 4. Rekurzivni korak
-        (
-            $z: HypothesisDependency(conclusion == $hypothesis)
-            and
-            // Proverava da li se SVE zavisnosti mogu dokazati (negacija negacije)
-            not (
-                String($pReq: this) from $z.prerequisites
-                and
-                not proveHypothesis($pReq;)
-            )
-        )
+        ( exists Finding(type == $hypothesis, confirmed == true || confirmed == false) )
     )
 end
 
+---
+
 // ========================================================
-//  ZAVRŠNA PRAVILA: POTVRDA DIJAGNOZE
+//  FORWARD PRAVILA: CHRONIC ASTHMA (GARANTOVANO LANČANJE)
 // ========================================================
 
-rule "Confirm Asthma recursively"
+rule "Convert Symptoms to ChronicCoughStage1_GUARANTEE"
+    salience 90 // Ekstremno visok prioritet
+when
+    $p : Patient()
+    eval(safeHasSymptom($p, "dry cough"))
+    eval(safeHasSymptom($p, "mild wheezing"))
+    not Finding(type == "ChronicCoughStage1", patient == $p)
+then
+    System.out.println("-> Potvrđeno: ChronicCoughStage1 (SALIENCE 90)");
+    insert(new Finding("ChronicCoughStage1", $p, false));
+end
+
+rule "Convert ChronicCoughStage1 to ChronicCoughStage2_GUARANTEE"
+    salience 80 // Ekstremno visok prioritet
+when
+    $p : Patient()
+    // Koristi se naziv iz Forward DRL-a
+    eval(safeHasSymptom($p, "cough >8 weeks"))
+    Finding(type == "ChronicCoughStage1", patient == $p)
+    not Finding(type == "ChronicCoughStage2", patient == $p)
+then
+    System.out.println("-> Potvrđeno: ChronicCoughStage2 (SALIENCE 80)");
+    insert(new Finding("ChronicCoughStage2", $p, false));
+end
+
+---
+
+// ========================================================
+//  FORWARD PRAVILA: ASTHMA
+// ========================================================
+
+rule "Convert Symptoms to ObstructiveDisease"
+    salience 50
+when
+    $p : Patient()
+    eval(safeHasSymptom($p, "shortness of breath"))
+    eval(safeHasSymptom($p, "chest tightness"))
+    not Finding(type == "ObstructiveDisease", patient == $p)
+then
+    System.out.println("-> Potvrđeno: ObstructiveDisease");
+    insert(new Finding("ObstructiveDisease", $p, false));
+end
+
+rule "Convert ObstructiveDisease to AsthmaSuspicion"
+    salience 40
+when
+    $p : Patient()
+    eval(safeHasSymptom($p, "wheezing"))
+    eval(safeHasSymptom($p, "periodic symptoms"))
+    eval(safeHasSymptom($p, "worse at night"))
+    Finding(type == "ObstructiveDisease", patient == $p)
+    not Finding(type == "AsthmaSuspicion", patient == $p)
+then
+    System.out.println("-> Potvrđeno: AsthmaSuspicion");
+    insert(new Finding("AsthmaSuspicion", $p, false));
+end
+
+---
+
+// ========================================================
+//  FORWARD PRAVILA: ALERGIJSKI RINITIS
+// ========================================================
+
+rule "Convert Symptoms to AllergicRhinitisSuspicion"
+    salience 50
+when
+    $p : Patient()
+    eval(safeHasSymptom($p, "runny nose"))
+    eval(safeHasSymptom($p, "sneezing"))
+    eval(safeHasSymptom($p, "itchy eyes"))
+    eval(safeHasSymptom($p, "seasonal occurrence"))
+    eval(safeHasSymptom($p, "pollen exposure"))
+    not Finding(type == "AllergicRhinitisSuspicion", patient == $p)
+then
+    System.out.println("-> Potvrđeno: AllergicRhinitisSuspicion");
+    insert(new Finding("AllergicRhinitisSuspicion", $p, false));
+end
+
+---
+
+// ========================================================
+//  ZAVRŠNA PRAVILA: KONAČNA DIJAGNOZA (SALENCE 10)
+// ========================================================
+
+rule "Confirm Chronic Asthma Pattern"
     no-loop true
     salience 10
 when
     $p : Patient()
-    proveHypothesis("Asthma";)
-    not Finding(type == "Asthma", patient == $p)
+    eval(safeHasSymptom($p, "family allergy history"))
+    // Oslanjamo se na lanac sa salience 90/80
+    Finding(type == "ChronicCoughStage2", patient == $p)
+    not Finding(type == "ChronicAsthmaPattern", patient == $p, confirmed == true)
 then
-    System.out.println("Asthma confirmed (recursively proven) for: " + $p.getName());
+    System.out.println("Chronic Asthma Pattern confirmed (FINAL) for: " + $p.getName());
+    insert(new Finding("ChronicAsthmaPattern", $p, true));
+end
+
+rule "Confirm Asthma"
+    no-loop true
+    salience 10
+when
+    $p : Patient()
+    eval(safeHasSymptom($p, "family allergy history"))
+    Finding(type == "AsthmaSuspicion", patient == $p)
+    not Finding(type == "Asthma", patient == $p, confirmed == true)
+then
+    System.out.println("Asthma confirmed (via findings) for: " + $p.getName());
     insert(new Finding("Asthma", $p, true));
 end
 
-rule "Confirm Allergic Rhinitis recursively"
+rule "Confirm Allergic Rhinitis"
     no-loop true
     salience 10
 when
     $p : Patient()
-    proveHypothesis("ConfirmedAllergicRhinitis";)
-    not Finding(type == "ConfirmedAllergicRhinitis", patient == $p)
-then
-    System.out.println("Allergic Rhinitis confirmed (recursively proven) for: " + $p.getName());
-    insert(new Finding("ConfirmedAllergicRhinitis", $p, true));
-end
+    Finding(type == "AllergicRhinitisSuspicion", patient == $p)
+    // Provera da nema groznice I umora za potvrdu
+    eval(!safeHasSymptom($p, "fever") && !safeHasSymptom($p, "fatigue"))
 
-rule "Confirm Chronic Asthma Pattern recursively"
-    no-loop true
-    salience 10
-when
-    $p : Patient()
-    proveHypothesis("ChronicAsthmaPattern";)
-    not Finding(type == "ChronicAsthmaPattern", patient == $p)
+    not Finding(type == "ConfirmedAllergicRhinitis", patient == $p, confirmed == true)
 then
-    System.out.println("Chronic Asthma Pattern confirmed (recursively proven) for: " + $p.getName());
-    insert(new Finding("ChronicAsthmaPattern", $p, true));
+    System.out.println("Allergic Rhinitis confirmed (via findings) for: " + $p.getName());
+    insert(new Finding("ConfirmedAllergicRhinitis", $p, true));
 end
