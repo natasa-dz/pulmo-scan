@@ -46,6 +46,11 @@ public class Finding implements Serializable {
         this.finalDiagnosis = finalDiagnosis;
     }
 
+    // OVA METODA JE KLJUČNA ZA BACKWARD CHAINING
+    public boolean isConfirmed() {
+        return finalDiagnosis;
+    }
+
     @Override
     public String toString() {
         return "Finding{" +

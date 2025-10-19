@@ -1,0 +1,140 @@
+/* src/app/backward-chat/backward-chat.component.css */
+
+.chat-container {
+  max-width: 600px;
+  margin: 40px auto;
+  padding: 25px;
+  border-radius: 12px;
+  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+  background-color: #ffffff;
+  font-family: Arial, sans-serif;
+}
+
+h2 {
+  text-align: center;
+  color: #1e3a8a;
+  margin-bottom: 25px;
+  border-bottom: 2px solid #e0e7ff;
+  padding-bottom: 10px;
+}
+
+.control-panel, .result-box, .chat-box {
+  padding: 20px;
+  border-radius: 8px;
+  margin-bottom: 20px;
+  background-color: #f7f9fc;
+  border: 1px solid #d1d5db;
+}
+
+.hypothesis-select {
+  padding: 10px;
+  margin-right: 15px;
+  border: 1px solid #9ca3af;
+  border-radius: 6px;
+  min-width: 250px;
+}
+
+.start-button {
+  padding: 10px 20px;
+  background-color: #3b82f6;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background-color 0.3s;
+  font-weight: bold;
+}
+
+.start-button:hover:not([disabled]) {
+  background-color: #2563eb;
+}
+
+.start-button:disabled {
+    background-color: #93c5fd;
+    cursor: not-allowed;
+}
+
+/* Chat Styling */
+.system-message {
+  background-color: #e5e7eb;
+  border-left: 5px solid #3b82f6;
+  padding: 15px;
+  margin-bottom: 20px;
+  border-radius: 6px;
+}
+
+.question-text {
+  font-weight: bold;
+  color: #111827;
+  font-size: 1.1em;
+}
+
+.action-buttons {
+  display: flex;
+  gap: 20px;
+  justify-content: center;
+}
+
+.answer-button {
+  padding: 12px 35px;
+  border: none;
+  border-radius: 30px;
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+  transition: transform 0.1s;
+}
+
+.answer-button:active {
+  transform: translateY(2px);
+}
+
+.yes-button {
+  background-color: #10b981; /* Zelena */
+}
+
+.yes-button:hover {
+  background-color: #059669;
+}
+
+.no-button {
+  background-color: #ef4444; /* Crvena */
+}
+
+.no-button:hover {
+  background-color: #dc2626;
+}
+
+/* Result Styling */
+.result-box h3 {
+  color: #1e3a8a;
+}
+
+.diagnosis-confirmed {
+    margin-top: 15px;
+    padding: 15px;
+    background-color: #d1fae5; /* Svetlo zelena */
+    border: 1px solid #34d399;
+    color: #065f46;
+    border-radius: 6px;
+}
+
+.rejected-message {
+    color: #991b1b;
+    font-weight: bold;
+}
+
+.debug-info {
+  margin-top: 25px;
+  padding: 15px;
+  background-color: #f3f4f6;
+  border-radius: 6px;
+  font-size: 0.85em;
+  color: #4b5563;
+  border-top: 1px dashed #d1d5db;
+}
+
+.debug-info span {
+  font-style: italic;
+  color: #6b7280;
+}

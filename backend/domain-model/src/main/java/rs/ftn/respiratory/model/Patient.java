@@ -51,9 +51,12 @@ public class Patient {
             symptoms.add(s.trim().toLowerCase());
         }
     }
+
+    // OVA METODA JE KLJUČNA ZA BACKWARD CHAINING
     public boolean hasSymptom(String s) {
         return symptoms.contains(s.trim().toLowerCase());
     }
+
     public void addLabResult(String test, Double value) {
         labResults.put(test, value);
     }
@@ -79,8 +82,6 @@ public class Patient {
         return this.symptomValues.getOrDefault(symptom, 0.0);
     }
 
-    // ... ostali getteri/setteri ...
-
     public double getCrpValue() {
         return crpValue;
     }
@@ -88,6 +89,7 @@ public class Patient {
     public void setCrpValue(double crpValue) {
         this.crpValue = crpValue;
     }
+
     @Override
     public String toString() {
         return "Patient{" +

@@ -86,11 +86,15 @@ export class DiagnosisComponent {
     });
   }
 
-  runBackward() {
-    this.diagnosisService.backwardDiagnosis(this.patient).subscribe(res => {
-      console.log("Patient: ", this.patient)
-      this.backwardFindings = [...res];
-    });
+  // runBackward() {
+  //   this.diagnosisService.backwardDiagnosis(this.patient).subscribe(res => {
+  //     console.log("Patient: ", this.patient)
+  //     this.backwardFindings = [...res];
+  //   });
+  // }
+
+  goToBackward(){
+    
   }
 
   runCEP() {

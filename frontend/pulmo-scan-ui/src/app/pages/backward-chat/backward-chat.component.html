@@ -1,0 +1,54 @@
+<div class="chat-container">
+  <h2>Interaktivna Dijagnostika (Backward Chaining)</h2>
+
+  <div *ngIf="!currentQuestion && !isDiagnosisComplete" class="control-panel">
+    <p>Molimo odaberite bolest za proveru (ciljna hipoteza):</p>
+    <select [(ngModel)]="targetHypothesis" class="hypothesis-select">
+      <option [ngValue]="null" disabled>-- Izaberite hipotezu --</option>
+      <option *ngFor="let h of availableHypotheses" [ngValue]="h.code">{{ h.name }}</option>
+    </select>
+    <button (click)="startDiagnosis()" [disabled]="!targetHypothesis" class="start-button">
+      Započni Proveru
+    </button>
+  </div>
+
+  <div *ngIf="currentQuestion && !isDiagnosisComplete" class="chat-box">
+    <div class="message system-message">
+      <p>Sistem pita:</p>
+      <p class="question-text">{{ currentQuestion }}</p>
+    </div>
+    
+    <div class="action-buttons">
+      <button (click)="answerYes()" class="answer-button yes-button">DA</button>
+      <button (click)="answerNo()" class="answer-button no-button">NE</button>
+    </div>
+  </div>
+
+  <div *ngIf="isDiagnosisComplete" class="result-box">
+    <h3>{{ currentQuestion }}</h3>
+    
+    <div *ngIf="confirmedFindings.length > 0" class="diagnosis-confirmed">
+      <h4>Potvrđene dijagnoze:</h4>
+      <ul>
+        <li *ngFor="let finding of confirmedFindings">
+          {{ finding.type }} (Potvrđeno)
+        </li>
+      </ul>
+    </div>
+
+    <div *ngIf="confirmedFindings.length === 0 && targetHypothesis">
+        <p class="rejected-message">Proces provere hipoteze "{{ targetHypothesis }}" je završen. Dijagnoza je **ODBAČENA**.</p>
+    </div>
+    
+    <button (click)="targetHypothesis = null; isDiagnosisComplete = false;" class="start-button restart-button">
+      Proveri drugu hipotezu
+    </button>
+  </div>
+
+  <div class="debug-info">
+    <h4>Trenutno stanje Pacijenta (Debug):</h4>
+    <p>Hipoteza: <strong>{{ targetHypothesis || 'Nije odabrana' }}</strong></p>
+    <p>Simptomi: <span>{{ patientSymptomsList || 'Nema unesenih simptoma' }}</span></p>
+    <p>Lab. Rezultati (CRP): <span>{{ patient.labResults['CRP'] || 'N/A' }}</span></p>
+  </div>
+</div>
